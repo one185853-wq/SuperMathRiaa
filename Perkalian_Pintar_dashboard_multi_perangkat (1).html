@@ -1,0 +1,3515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perkalian Pintar - Matematika Kelas VII</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Nunito untuk tampilan media pembelajaran -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Nunito"', 'sans-serif'],
+            display: ['"Fredoka"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-200">
+
+  <!-- Toast / Notification Container (Pengganti alert()) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Autentikasi PIN Guru & Modal Ganti PIN -->
+  <div id="modal-container"></div>
+
+  <!-- Navbar Utama -->
+  <header id="main-navbar" class="hidden bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button onclick="navigateTo('cover')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md group-hover:scale-105 transition">
+            <i class="fa-solid fa-calculator text-lg"></i>
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg text-slate-900 leading-none block">Perkalian Pintar</span>
+            <span id="nav-role-badge" class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Mode Siswa</span>
+          </div>
+        </button>
+      </div>
+
+      <div id="nav-actions" class="flex items-center gap-2 sm:gap-3">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama Aplikasi -->
+  <main id="app-root" class="flex-1 flex flex-col">
+    <!-- Dirender secara dinamis -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-auto">
+    <p class="font-bold text-slate-600">Media Pembelajaran Interaktif Matematika — Operasi Perkalian (Drill & Practice)</p>
+    <p class="mt-0.5">Dual Interface System: Antarmuka Belajar Siswa & Teacher Monitoring Dashboard</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI DASAR & BANK SOAL BAWAAN
+    // =========================================================================
+    const DEVELOPER_INFO = {
+      title: "Perkalian Pintar",
+      subtitle: "Media Pembelajaran Interaktif Berbasis Drill & Practice",
+      subject: "Matematika Kelas VII — Operasi Perkalian",
+      developer: "Rika Andriani",
+      institution: "Program Studi Pendidikan Matematika"
+    };
+
+    const LEVELS = [
+      {
+        id: 'dasar',
+        order: 1,
+        title: 'Materi Dasar',
+        subtitle: 'Konsep Perkalian sebagai Penjumlahan Berulang',
+        color: 'emerald',
+        icon: 'fa-seedling',
+        badge: 'Level 1',
+        description: 'Memahami arti perkalian melalui kelompok benda dan penjumlahan berulang secara bertahap.',
+        exercises: ['1.1', '1.2', '1.3']
+      },
+      {
+        id: 'menengah',
+        order: 2,
+        title: 'Materi Menengah',
+        subtitle: 'Perkalian Bilangan Kompleks & Sifat-Sifat Perkalian',
+        color: 'blue',
+        icon: 'fa-rocket',
+        badge: 'Level 2',
+        description: 'Menguasai perkalian dua angka serta sifat komutatif, asosiatif, distributif, dan identitas.',
+        exercises: ['2.1', '2.2', '2.3']
+      },
+      {
+        id: 'lanjutan',
+        order: 3,
+        title: 'Materi Lanjutan',
+        subtitle: 'Soal Kontekstual & Pemecahan Masalah',
+        color: 'purple',
+        icon: 'fa-crown',
+        badge: 'Level 3',
+        description: 'Menerapkan operasi perkalian untuk menyelesaikan masalah sehari-hari dan soal cerita bertingkat.',
+        exercises: ['3.1', '3.2', '3.3']
+      }
+    ];
+
+    // Bank Soal Bawaan (Semua latihan berwaktu diset 120 detik / 2 menit)
+    const BASE_EXERCISE_BANK = {
+      '1.1': {
+        id: '1.1',
+        levelId: 'dasar',
+        title: 'Latihan 1.1: Konsep Dasar (Pilihan Ganda)',
+        typeLabel: 'Pilihan Ganda',
+        timeLimit: 0,
+        questions: [
+          {
+            id: '1.1-1',
+            type: 'mcq',
+            category: 'Konsep Penjumlahan Berulang',
+            visual: '🍎🍎🍎  +  🍎🍎🍎  +  🍎🍎🍎  +  🍎🍎🍎',
+            text: 'Bentuk perkalian yang tepat untuk gambar 4 kelompok apel di atas adalah ...',
+            options: ['3 × 4', '4 × 3', '4 + 3', '3 × 3'],
+            answer: '4 × 3',
+            explanation: 'Ada 4 kelompok, dan setiap kelompok berisi 3 apel (3 + 3 + 3 + 3). Bentuk perkaliannya adalah 4 × 3.'
+          },
+          {
+            id: '1.1-2',
+            type: 'mcq',
+            category: 'Konsep Penjumlahan Berulang',
+            visual: '5 + 5 + 5 + 5 + 5 = ...',
+            text: 'Penjumlahan berulang 5 + 5 + 5 + 5 + 5 sama nilainya dengan ...',
+            options: ['5 × 4', '4 × 5', '5 × 5', '5 + 5'],
+            answer: '5 × 5',
+            explanation: 'Angka 5 dijumlahkan sebanyak 5 kali, sehingga bentuk perkaliannya adalah 5 × 5 = 25.'
+          },
+          {
+            id: '1.1-3',
+            type: 'mcq',
+            category: 'Perkalian Dasar 1-5',
+            visual: '⭐⭐  ⭐⭐  ⭐⭐  ⭐⭐  ⭐⭐  ⭐⭐',
+            text: 'Hasil dari 6 × 2 adalah ...',
+            options: ['8', '10', '12', '14'],
+            answer: '12',
+            explanation: '6 × 2 artinya 2 + 2 + 2 + 2 + 2 + 2 = 12.'
+          },
+          {
+            id: '1.1-4',
+            type: 'mcq',
+            category: 'Perkalian Dasar 1-5',
+            text: 'Bentuk penjumlahan berulang dari 3 × 7 adalah ...',
+            options: ['3 + 3 + 3', '7 + 7 + 7', '7 + 7 + 7 + 7 + 7 + 7 + 7', '3 + 7'],
+            answer: '7 + 7 + 7',
+            explanation: '3 × 7 berarti ada 3 kelompok yang masing-masing bernilai 7, yaitu 7 + 7 + 7 = 21.'
+          },
+          {
+            id: '1.1-5',
+            type: 'mcq',
+            category: 'Perkalian Dasar 1-5',
+            text: 'Hasil dari 4 × 6 adalah ...',
+            options: ['20', '24', '28', '18'],
+            answer: '24',
+            explanation: '4 × 6 = 6 + 6 + 6 + 6 = 24.'
+          }
+        ]
+      },
+      '1.2': {
+        id: '1.2',
+        levelId: 'dasar',
+        title: 'Latihan 1.2: Pilihan Ganda & Isian Singkat',
+        typeLabel: 'Pilihan Ganda & Isian',
+        timeLimit: 0,
+        questions: [
+          {
+            id: '1.2-1',
+            type: 'mcq',
+            category: 'Perkalian Dasar 6-9',
+            text: 'Hasil dari 7 × 4 adalah ...',
+            options: ['24', '28', '32', '21'],
+            answer: '28',
+            explanation: '7 × 4 = 4 + 4 + 4 + 4 + 4 + 4 + 4 = 28.'
+          },
+          {
+            id: '1.2-2',
+            type: 'input',
+            category: 'Perkalian Dasar 6-9',
+            text: 'Isilah titik-titik berikut dengan angka yang tepat: 8 × 3 = ...',
+            answer: '24',
+            explanation: '8 × 3 artinya 3 dijumlahkan sebanyak 8 kali, hasilnya adalah 24.'
+          },
+          {
+            id: '1.2-3',
+            type: 'mcq',
+            category: 'Perkalian Bilangan Nol & Satu',
+            text: 'Hasil dari 9 × 1 adalah ...',
+            options: ['1', '0', '9', '10'],
+            answer: '9',
+            explanation: 'Setiap bilangan yang dikalikan dengan 1 hasilnya adalah bilangan itu sendiri (9 × 1 = 9).'
+          },
+          {
+            id: '1.2-4',
+            type: 'input',
+            category: 'Melengkapi Faktor Perkalian',
+            text: 'Bilangan yang tepat untuk mengisi titik-titik pada 5 × ... = 35 adalah ...',
+            answer: '7',
+            explanation: '5 dikali berapa yang hasilnya 35? Karena 5 × 7 = 35, maka jawabannya adalah 7.'
+          },
+          {
+            id: '1.2-5',
+            type: 'input',
+            category: 'Perkalian Dasar 6-9',
+            text: 'Hitunglah hasil dari 6 × 6 = ...',
+            answer: '36',
+            explanation: '6 × 6 = 6 + 6 + 6 + 6 + 6 + 6 = 36.'
+          }
+        ]
+      },
+      '1.3': {
+        id: '1.3',
+        levelId: 'dasar',
+        title: 'Latihan 1.3: Tantangan Campuran Ringan',
+        typeLabel: 'Campuran • Batas Waktu 2 Menit (02:00)',
+        timeLimit: 120,
+        questions: [
+          {
+            id: '1.3-1',
+            type: 'mcq',
+            category: 'Perkalian Bilangan Nol',
+            text: 'Hasil dari 12 × 0 adalah ...',
+            options: ['12', '1', '0', '120'],
+            answer: '0',
+            explanation: 'Bilangan berapa pun jika dikalikan dengan 0 hasilnya selalu 0.'
+          },
+          {
+            id: '1.3-2',
+            type: 'input',
+            category: 'Perkalian Dasar 6-9',
+            text: 'Hitung cepat: 7 × 8 = ...',
+            answer: '56',
+            explanation: '7 × 8 = 56 (7 kelompok berisi 8).'
+          },
+          {
+            id: '1.3-3',
+            type: 'mcq',
+            category: 'Konsep Penjumlahan Berulang',
+            text: 'Manakah operasi yang hasilnya sama dengan 4 × 9?',
+            options: ['6 × 6', '5 × 7', '8 × 4', '9 + 4'],
+            answer: '6 × 6',
+            explanation: '4 × 9 = 36, dan 6 × 6 juga sama dengan 36.'
+          },
+          {
+            id: '1.3-4',
+            type: 'input',
+            category: 'Perkalian Dasar 6-9',
+            text: 'Hitung cepat: 9 × 6 = ...',
+            answer: '54',
+            explanation: '9 × 6 = 54.'
+          },
+          {
+            id: '1.3-5',
+            type: 'mcq',
+            category: 'Melengkapi Faktor Perkalian',
+            text: 'Jika ... × 8 = 64, maka angka yang tepat adalah ...',
+            options: ['6', '7', '8', '9'],
+            answer: '8',
+            explanation: '8 × 8 = 64, sehingga bilangan yang hilang adalah 8.'
+          }
+        ]
+      },
+      '2.1': {
+        id: '2.1',
+        levelId: 'menengah',
+        title: 'Latihan 2.1: Sifat-Sifat Perkalian (Pilihan Ganda)',
+        typeLabel: 'Pilihan Ganda',
+        timeLimit: 0,
+        questions: [
+          {
+            id: '2.1-1',
+            type: 'mcq',
+            category: 'Sifat Komutatif (Pertukaran)',
+            text: 'Berdasarkan sifat komutatif perkalian, 14 × 6 sama dengan ...',
+            options: ['14 + 6', '6 × 14', '14 × 1', '6 × 6'],
+            answer: '6 × 14',
+            explanation: 'Sifat komutatif (pertukaran) menyatakan bahwa a × b = b × a. Jadi 14 × 6 = 6 × 14 = 84.'
+          },
+          {
+            id: '2.1-2',
+            type: 'mcq',
+            category: 'Sifat Asosiatif (Pengelompokan)',
+            text: 'Bentuk (2 × 5) × 9 dapat dikelompokkan menggunakan sifat asosiatif menjadi ...',
+            options: ['2 × (5 × 9)', '(2 + 5) × 9', '2 × (5 + 9)', '(2 × 9) + 5'],
+            answer: '2 × (5 × 9)',
+            explanation: 'Sifat asosiatif (pengelompokan): (a × b) × c = a × (b × c). Jadi (2 × 5) × 9 = 2 × (5 × 9) = 90.'
+          },
+          {
+            id: '2.1-3',
+            type: 'mcq',
+            category: 'Sifat Distributif (Penyebaran)',
+            text: 'Bentuk sifat distributif dari 4 × (10 + 3) adalah ...',
+            options: ['(4 × 10) + 3', '(4 + 10) × (4 + 3)', '(4 × 10) + (4 × 3)', '4 × 10 × 3'],
+            answer: '(4 × 10) + (4 × 3)',
+            explanation: 'Sifat distributif menyebarkan perkalian terhadap penjumlahan: a × (b + c) = (a × b) + (a × c).'
+          },
+          {
+            id: '2.1-4',
+            type: 'mcq',
+            category: 'Perkalian Puluhan',
+            text: 'Hasil dari 15 × 4 adalah ...',
+            options: ['45', '50', '60', '65'],
+            answer: '60',
+            explanation: '15 × 4 = (10 × 4) + (5 × 4) = 40 + 20 = 60.'
+          },
+          {
+            id: '2.1-5',
+            type: 'mcq',
+            category: 'Perkalian Kelipatan 10',
+            text: 'Hasil dari 23 × 10 adalah ...',
+            options: ['23', '203', '230', '2300'],
+            answer: '230',
+            explanation: 'Perkalian bilangan bulat dengan 10 cukup menambahkan satu angka 0 di belakangnya: 23 × 10 = 230.'
+          }
+        ]
+      },
+      '2.2': {
+        id: '2.2',
+        levelId: 'menengah',
+        title: 'Latihan 2.2: Perkalian Kompleks (Isian Singkat)',
+        typeLabel: 'Isian Singkat',
+        timeLimit: 0,
+        questions: [
+          {
+            id: '2.2-1',
+            type: 'input',
+            category: 'Perkalian Dua Angka × Satu Angka',
+            text: 'Hitunglah hasil dari 18 × 5 = ...',
+            answer: '90',
+            explanation: '18 × 5 = (10 × 5) + (8 × 5) = 50 + 40 = 90.'
+          },
+          {
+            id: '2.2-2',
+            type: 'input',
+            category: 'Sifat Distributif (Penyebaran)',
+            text: 'Lengkapi sifat distributif: 6 × (10 + 4) = (6 × 10) + (6 × ...) = 84. Angka yang tepat adalah ...',
+            answer: '4',
+            explanation: 'Berdasarkan sifat distributif 6 × (10 + 4) = (6 × 10) + (6 × 4) = 60 + 24 = 84.'
+          },
+          {
+            id: '2.2-3',
+            type: 'input',
+            category: 'Perkalian Dua Angka × Satu Angka',
+            text: 'Hitunglah hasil dari 24 × 3 = ...',
+            answer: '72',
+            explanation: '24 × 3 = (20 × 3) + (4 × 3) = 60 + 12 = 72.'
+          },
+          {
+            id: '2.2-4',
+            type: 'input',
+            category: 'Sifat Asosiatif (Pengelompokan)',
+            text: 'Hitung hasil dari 4 × 7 × 5 = ...',
+            answer: '140',
+            explanation: 'Gunakan sifat komutatif & asosiatif agar mudah: (4 × 5) × 7 = 20 × 7 = 140.'
+          },
+          {
+            id: '2.2-5',
+            type: 'input',
+            category: 'Perkalian Dua Angka × Dua Angka',
+            text: 'Hitunglah hasil dari 12 × 12 = ...',
+            answer: '144',
+            explanation: '12 × 12 = (12 × 10) + (12 × 2) = 120 + 24 = 144.'
+          }
+        ]
+      },
+      '2.3': {
+        id: '2.3',
+        levelId: 'menengah',
+        title: 'Latihan 2.3: Tantangan Menengah Campuran',
+        typeLabel: 'Campuran • Batas Waktu 2 Menit (02:00)',
+        timeLimit: 120,
+        questions: [
+          {
+            id: '2.3-1',
+            type: 'mcq',
+            category: 'Perkalian Dua Angka × Dua Angka',
+            text: 'Hasil dari 15 × 12 adalah ...',
+            options: ['160', '170', '180', '190'],
+            answer: '180',
+            explanation: '15 × 12 = (15 × 10) + (15 × 2) = 150 + 30 = 180.'
+          },
+          {
+            id: '2.3-2',
+            type: 'input',
+            category: 'Perkalian Dua Angka × Satu Angka',
+            text: 'Hitung cepat: 35 × 4 = ...',
+            answer: '140',
+            explanation: '35 × 4 = (30 × 4) + (5 × 4) = 120 + 20 = 140.'
+          },
+          {
+            id: '2.3-3',
+            type: 'mcq',
+            category: 'Sifat Distributif (Penyebaran)',
+            text: 'Nilai dari (7 × 8) + (7 × 2) sama dengan ...',
+            options: ['7 × 10', '7 × 16', '14 × 10', '7 × 6'],
+            answer: '7 × 10',
+            explanation: 'Kebalikan sifat distributif: (7 × 8) + (7 × 2) = 7 × (8 + 2) = 7 × 10 = 70.'
+          },
+          {
+            id: '2.3-4',
+            type: 'input',
+            category: 'Perkalian Kelipatan 10',
+            text: 'Hitung cepat: 16 × 20 = ...',
+            answer: '320',
+            explanation: '16 × 2 = 32, lalu tambahkan satu angka 0 di belakangnya menjadi 320.'
+          },
+          {
+            id: '2.3-5',
+            type: 'mcq',
+            category: 'Perkalian Dua Angka × Dua Angka',
+            text: 'Hasil dari 25 × 11 adalah ...',
+            options: ['255', '265', '275', '285'],
+            answer: '275',
+            explanation: '25 × 11 = (25 × 10) + (25 × 1) = 250 + 25 = 275.'
+          }
+        ]
+      },
+      '3.1': {
+        id: '3.1',
+        levelId: 'lanjutan',
+        title: 'Latihan 3.1: Soal Kontekstual (Pilihan Ganda)',
+        typeLabel: 'Pilihan Ganda',
+        timeLimit: 0,
+        questions: [
+          {
+            id: '3.1-1',
+            type: 'mcq',
+            category: 'Soal Cerita Sehari-hari',
+            text: 'Ibu membeli 6 kantong jeruk. Setiap kantong berisi 8 buah jeruk. Berapa jumlah seluruh jeruk yang dibeli Ibu?',
+            options: ['42 buah', '48 buah', '54 buah', '14 buah'],
+            answer: '48 buah',
+            explanation: 'Banyak kantong = 6, isi tiap kantong = 8. Total jeruk = 6 × 8 = 48 buah.'
+          },
+          {
+            id: '3.1-2',
+            type: 'mcq',
+            category: 'Soal Cerita Sehari-hari',
+            text: 'Di dalam kelas terdapat 7 baris meja. Setiap baris terdiri atas 5 meja. Jumlah seluruh meja di kelas adalah ...',
+            options: ['30 meja', '35 meja', '40 meja', '45 meja'],
+            answer: '35 meja',
+            explanation: '7 baris × 5 meja = 35 meja.'
+          },
+          {
+            id: '3.1-3',
+            type: 'mcq',
+            category: 'Soal Cerita Pengukuran & Waktu',
+            text: 'Beni berlatih membaca selama 15 menit setiap hari. Berapa menit total waktu Beni membaca dalam 6 hari?',
+            options: ['75 menit', '80 menit', '90 menit', '100 menit'],
+            answer: '90 menit',
+            explanation: '6 hari × 15 menit = 90 menit.'
+          },
+          {
+            id: '3.1-4',
+            type: 'mcq',
+            category: 'Soal Cerita Sehari-hari',
+            text: 'Sebuah rak buku memiliki 4 tingkat. Setiap tingkat dapat menampung 16 buku. Berapa kapasitas maksimal rak buku tersebut?',
+            options: ['54 buku', '60 buku', '64 buku', '68 buku'],
+            answer: '64 buku',
+            explanation: '4 tingkat × 16 buku = (4 × 10) + (4 × 6) = 40 + 24 = 64 buku.'
+          },
+          {
+            id: '3.1-5',
+            type: 'mcq',
+            category: 'Soal Cerita Pengukuran & Waktu',
+            text: 'Seekor kelinci melompat sejauh 12 cm dalam sekali lompatan. Jika kelinci melompat 9 kali, jarak yang ditempuh adalah ...',
+            options: ['98 cm', '108 cm', '118 cm', '120 cm'],
+            answer: '108 cm',
+            explanation: '9 lompatan × 12 cm = 108 cm.'
+          }
+        ]
+      },
+      '3.2': {
+        id: '3.2',
+        levelId: 'lanjutan',
+        title: 'Latihan 3.2: Pemecahan Masalah (Soal Cerita Isian)',
+        typeLabel: 'Soal Cerita Isian',
+        timeLimit: 0,
+        questions: [
+          {
+            id: '3.2-1',
+            type: 'input',
+            category: 'Soal Cerita Sehari-hari',
+            text: 'Pak Rudi memanen 8 keranjang mangga. Setiap keranjang berisi 15 buah mangga. Berapa buah mangga seluruhnya? (Tulis angkanya saja)',
+            answer: '120',
+            explanation: '8 keranjang × 15 mangga = (8 × 10) + (8 × 5) = 80 + 40 = 120 buah.'
+          },
+          {
+            id: '3.2-2',
+            type: 'input',
+            category: 'Soal Cerita Multi-Langkah',
+            text: 'Siti memiliki 4 kotak pensil warna. Setiap kotak berisi 12 pensil. Jika ia memberikan 8 pensil kepada adiknya, berapa sisa pensil Siti sekarang?',
+            answer: '40',
+            explanation: 'Langkah 1: Total pensil = 4 × 12 = 48. Langkah 2: Diberikan 8 pensil -> 48 - 8 = 40 pensil.'
+          },
+          {
+            id: '3.2-3',
+            type: 'input',
+            category: 'Soal Cerita Sehari-hari',
+            text: 'Sebuah bus pariwisata memiliki 14 baris kursi. Setiap baris memuat 4 penumpang. Berapa jumlah maksimal penumpang di bus itu?',
+            answer: '56',
+            explanation: '14 baris × 4 penumpang = (10 × 4) + (4 × 4) = 40 + 16 = 56 penumpang.'
+          },
+          {
+            id: '3.2-4',
+            type: 'input',
+            category: 'Soal Cerita Multi-Langkah',
+            text: 'Di taman ada 5 pot bunga mawar dan 4 pot bunga melati. Setiap pot memiliki 6 kuntum bunga. Berapa jumlah seluruh bunga di taman?',
+            answer: '54',
+            explanation: 'Total pot = 5 + 4 = 9 pot. Setiap pot berisi 6 bunga, jadi 9 × 6 = 54 kuntum bunga.'
+          },
+          {
+            id: '3.2-5',
+            type: 'input',
+            category: 'Soal Cerita Pengukuran & Waktu',
+            text: 'Dalam 1 minggu ada 7 hari. Berapa jumlah hari dalam 12 minggu?',
+            answer: '84',
+            explanation: '12 minggu × 7 hari = 84 hari.'
+          }
+        ]
+      },
+      '3.3': {
+        id: '3.3',
+        levelId: 'lanjutan',
+        title: 'Latihan 3.3: Tantangan Akhir Campuran',
+        typeLabel: 'Tingkat Tinggi • Batas Waktu 2 Menit (02:00)',
+        timeLimit: 120,
+        questions: [
+          {
+            id: '3.3-1',
+            type: 'mcq',
+            category: 'Soal Cerita Multi-Langkah',
+            text: 'Toko buku memiliki 6 pak buku tulis. Setiap pak berisi 10 buku. Jika terjual 25 buku, sisa buku tulis adalah ...',
+            options: ['25 buku', '35 buku', '45 buku', '60 buku'],
+            answer: '35 buku',
+            explanation: 'Total awal = 6 × 10 = 60 buku. Terjual 25 buku -> 60 - 25 = 35 buku.'
+          },
+          {
+            id: '3.3-2',
+            type: 'input',
+            category: 'Perkalian Dua Angka × Dua Angka',
+            text: 'Hitung cepat: 16 × 15 = ...',
+            answer: '240',
+            explanation: '16 × 15 = (16 × 10) + (16 × 5) = 160 + 80 = 240.'
+          },
+          {
+            id: '3.3-3',
+            type: 'mcq',
+            category: 'Soal Cerita Multi-Langkah',
+            text: 'Harga 1 buku gambar adalah Rp4.000. Jika Edo membeli 3 buku gambar dan membayar dengan uang Rp20.000, uang kembaliannya adalah ...',
+            options: ['Rp6.000', 'Rp8.000', 'Rp10.000', 'Rp12.000'],
+            answer: 'Rp8.000',
+            explanation: 'Harga 3 buku = 3 × Rp4.000 = Rp12.000. Kembalian = Rp20.000 - Rp12.000 = Rp8.000.'
+          },
+          {
+            id: '3.3-4',
+            type: 'input',
+            category: 'Soal Cerita Multi-Langkah',
+            text: 'Sebuah gedung memiliki 5 lantai. Setiap lantai mempunyai 8 ruangan, dan di tiap ruangan ada 2 lampu. Berapa total seluruh lampu di gedung itu?',
+            answer: '80',
+            explanation: '5 lantai × 8 ruangan × 2 lampu = (5 × 2) × 8 = 10 × 8 = 80 lampu.'
+          },
+          {
+            id: '3.3-5',
+            type: 'mcq',
+            category: 'Soal Cerita Sehari-hari',
+            text: 'Panitia menyiapkan 18 kotak kue. Setiap kotak berisi 12 kue. Jumlah seluruh kue yang disiapkan adalah ...',
+            options: ['196 kue', '206 kue', '216 kue', '226 kue'],
+            answer: '216 kue',
+            explanation: '18 × 12 = (18 × 10) + (18 × 2) = 180 + 36 = 216 kue.'
+          }
+        ]
+      }
+    };
+
+    const BASE_FINAL_EXAM_QUESTIONS = [
+      {
+        id: 'eval-1',
+        levelId: 'dasar',
+        type: 'mcq',
+        category: 'Konsep Penjumlahan Berulang',
+        text: 'Bentuk perkalian dari 6 + 6 + 6 + 6 + 6 adalah ...',
+        options: ['6 × 4', '5 × 6', '6 × 6', '5 + 6'],
+        answer: '5 × 6',
+        explanation: 'Angka 6 dijumlahkan berulang sebanyak 5 kali = 5 × 6 = 30.'
+      },
+      {
+        id: 'eval-2',
+        levelId: 'dasar',
+        type: 'input',
+        category: 'Perkalian Dasar 6-9',
+        text: 'Hasil dari 8 × 7 adalah ...',
+        answer: '56',
+        explanation: '8 × 7 = 56.'
+      },
+      {
+        id: 'eval-3',
+        levelId: 'dasar',
+        type: 'mcq',
+        category: 'Perkalian Bilangan Nol & Satu',
+        text: 'Hasil dari (9 × 1) + (15 × 0) adalah ...',
+        options: ['0', '9', '10', '24'],
+        answer: '9',
+        explanation: '9 × 1 = 9 dan 15 × 0 = 0, sehingga 9 + 0 = 9.'
+      },
+      {
+        id: 'eval-4',
+        levelId: 'menengah',
+        type: 'mcq',
+        category: 'Sifat Komutatif & Asosiatif',
+        text: 'Nilai dari 5 × 17 × 2 akan lebih mudah dihitung dengan mengelompokkan ...',
+        options: ['(5 × 2) × 17', '(5 + 2) × 17', '5 × (17 + 2)', '(17 × 2) + 5'],
+        answer: '(5 × 2) × 17',
+        explanation: '(5 × 2) = 10, lalu 10 × 17 = 170.'
+      },
+      {
+        id: 'eval-5',
+        levelId: 'menengah',
+        type: 'input',
+        category: 'Perkalian Dua Angka × Satu Angka',
+        text: 'Hitunglah hasil dari 26 × 4 = ...',
+        answer: '104',
+        explanation: '26 × 4 = (20 × 4) + (6 × 4) = 80 + 24 = 104.'
+      },
+      {
+        id: 'eval-6',
+        levelId: 'menengah',
+        type: 'mcq',
+        category: 'Sifat Distributif (Penyebaran)',
+        text: 'Bentuk penyebaran yang benar untuk 8 × (10 + 5) adalah ...',
+        options: ['(8 × 10) + 5', '(8 × 10) + (8 × 5)', '(8 + 10) × 5', '8 × 10 × 5'],
+        answer: '(8 × 10) + (8 × 5)',
+        explanation: 'Sifat distributif: 8 × (10 + 5) = (8 × 10) + (8 × 5) = 80 + 40 = 120.'
+      },
+      {
+        id: 'eval-7',
+        levelId: 'menengah',
+        type: 'input',
+        category: 'Perkalian Dua Angka × Dua Angka',
+        text: 'Hasil dari 14 × 13 adalah ...',
+        answer: '182',
+        explanation: '14 × 13 = (14 × 10) + (14 × 3) = 140 + 42 = 182.'
+      },
+      {
+        id: 'eval-8',
+        levelId: 'lanjutan',
+        type: 'mcq',
+        category: 'Soal Cerita Sehari-hari',
+        text: 'Ayah menanam 9 baris pohon mangga. Setiap baris terdiri dari 12 pohon. Jumlah seluruh pohon mangga adalah ...',
+        options: ['98 pohon', '108 pohon', '118 pohon', '128 pohon'],
+        answer: '108 pohon',
+        explanation: '9 × 12 = 108 pohon.'
+      },
+      {
+        id: 'eval-9',
+        levelId: 'lanjutan',
+        type: 'input',
+        category: 'Soal Cerita Multi-Langkah',
+        text: 'Lani membeli 5 pak stiker. Setiap pak berisi 10 stiker. Setelah ditempel di buku sebanyak 18 stiker, berapa sisa stiker Lani?',
+        answer: '32',
+        explanation: 'Total stiker = 5 × 10 = 50. Sisa = 50 - 18 = 32 stiker.'
+      },
+      {
+        id: 'eval-10',
+        levelId: 'lanjutan',
+        type: 'mcq',
+        category: 'Soal Cerita Multi-Langkah',
+        text: 'Sebuah sekolah menyewa 4 bus. Tiap bus berisi 25 siswa dan 2 guru pendamping. Berapa jumlah seluruh penumpang di keempat bus tersebut?',
+        options: ['100 orang', '102 orang', '108 orang', '112 orang'],
+        answer: '108 orang',
+        explanation: 'Penumpang tiap bus = 25 + 2 = 27 orang. Total 4 bus = 4 × 27 = 108 orang.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. PENYIMPANAN LOCALSTORAGE (DATA SISWA, PIN GURU, SOAL MANUAL, LOG SALAH)
+    // =========================================================================
+    const STORAGE_KEY_STUDENTS = 'perkalian_pintar_students_v3';
+    const STORAGE_KEY_PIN = 'perkalian_pintar_teacher_pin_v2';
+    const STORAGE_KEY_CUSTOM_Q = 'perkalian_pintar_custom_questions_v2';
+    const STORAGE_KEY_MATERIALS = 'perkalian_pintar_teacher_materials_v1';
+    const DEFAULT_TEACHER_PIN = '123456';
+
+    // URL Web App Google Apps Script. Ganti dengan URL hasil Deploy > Web app.
+    // Contoh format: https://script.google.com/macros/s/AKfycb.../exec
+    const STUDENT_API_URL = 'TEMPELKAN_URL_WEB_APP_APPS_SCRIPT_DI_SINI';
+
+    let teacherSyncInterval = null;
+    let teacherSyncBusy = false;
+
+    function isStudentApiConfigured() {
+      return STUDENT_API_URL.startsWith('https://script.google.com/macros/s/') &&
+             STUDENT_API_URL.endsWith('/exec');
+    }
+
+    // Simpan salinan lokal agar data tetap tersedia saat koneksi terputus,
+    // lalu kirim setiap profil siswa ke penyimpanan bersama.
+    async function sendStudentToServer(student) {
+      if (!isStudentApiConfigured() || !student) return;
+      try {
+        await fetch(STUDENT_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsertStudent', student })
+        });
+      } catch (error) {
+        console.error('Sinkronisasi data siswa gagal:', error);
+      }
+    }
+
+    async function fetchStudentsFromServer(showNotice = false) {
+      if (!isStudentApiConfigured()) {
+        if (showNotice) showToast('URL database bersama belum dipasang. Data masih tersimpan di perangkat ini.', 'warning');
+        return false;
+      }
+      if (teacherSyncBusy) return false;
+      teacherSyncBusy = true;
+      try {
+        // JSONP dipakai untuk membaca Google Apps Script tanpa kendala CORS.
+        const payload = await new Promise((resolve, reject) => {
+          const callbackName = '__perkalianPintarStudents_' + Date.now();
+          const script = document.createElement('script');
+          const cleanup = () => {
+            delete window[callbackName];
+            script.remove();
+          };
+          window[callbackName] = data => {
+            cleanup();
+            resolve(data);
+          };
+          script.onerror = () => {
+            cleanup();
+            reject(new Error('Tidak dapat menghubungi database siswa.'));
+          };
+          script.src = STUDENT_API_URL + '?action=getStudents&callback=' +
+            encodeURIComponent(callbackName) + '&_=' + Date.now();
+          document.head.appendChild(script);
+        });
+        if (!payload || payload.success !== true || !Array.isArray(payload.students)) {
+          throw new Error('Format data dari server tidak sesuai.');
+        }
+        state.students = payload.students;
+        localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(state.students));
+        if (state.view === 'teacher-dashboard') render();
+        if (showNotice) showToast('Data siswa dari semua perangkat berhasil diperbarui.', 'success');
+        return true;
+      } catch (error) {
+        console.error('Gagal mengambil data siswa dari server:', error);
+        if (showNotice) showToast('Data bersama belum dapat dimuat. Periksa koneksi dan URL Apps Script.', 'error');
+        return false;
+      } finally {
+        teacherSyncBusy = false;
+      }
+    }
+
+    function startTeacherAutoSync() {
+      if (!isStudentApiConfigured() || teacherSyncInterval) return;
+      fetchStudentsFromServer(false);
+      teacherSyncInterval = setInterval(() => {
+        if (state.view === 'teacher-dashboard') fetchStudentsFromServer(false);
+      }, 10000);
+    }
+
+    function stopTeacherAutoSync() {
+      if (teacherSyncInterval) {
+        clearInterval(teacherSyncInterval);
+        teacherSyncInterval = null;
+      }
+    }
+
+
+    // Data simulasi awal lengkap dengan detail wrongAnswers log
+    const INITIAL_STUDENTS = [];
+
+    function loadStudents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_STUDENTS);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify([]));
+          return [];
+        }
+        const students = JSON.parse(raw);
+        return Array.isArray(students) ? students : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveStudents(students) {
+      try {
+        localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
+      } catch (e) {
+        console.error('Gagal menyimpan data siswa:', e);
+      }
+
+      // Upsert per siswa, bukan hanya menyimpan di localStorage perangkat guru.
+      // Dengan demikian login, nilai latihan, evaluasi, dan log kesalahan
+      // dikirim ke database bersama untuk dibaca dashboard guru.
+      if (isStudentApiConfigured() && Array.isArray(students)) {
+        students.forEach(student => sendStudentToServer(student));
+      }
+    }
+
+    function loadTeacherPin() {
+      return localStorage.getItem(STORAGE_KEY_PIN) || DEFAULT_TEACHER_PIN;
+    }
+
+    function saveTeacherPin(newPin) {
+      localStorage.setItem(STORAGE_KEY_PIN, newPin);
+      state.teacherPin = newPin;
+    }
+
+    function loadCustomQuestions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_Q);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCustomQuestions(list) {
+      localStorage.setItem(STORAGE_KEY_CUSTOM_Q, JSON.stringify(list));
+      state.customQuestions = list;
+    }
+
+    function loadTeacherMaterials() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_MATERIALS) || '{}') || {}; }
+      catch (e) { return {}; }
+    }
+
+    function saveTeacherMaterials(materials) {
+      localStorage.setItem(STORAGE_KEY_MATERIALS, JSON.stringify(materials));
+      state.teacherMaterials = materials;
+    }
+
+    // Menggabungkan Bank Soal Bawaan dengan Soal Manual Buatan Guru
+    function getMergedExercise(exerciseId) {
+      const base = BASE_EXERCISE_BANK[exerciseId];
+      if (!base) return null;
+      const customForThis = state.customQuestions.filter(q => q.targetId === exerciseId);
+      return {
+        ...base,
+        questions: [...base.questions, ...customForThis]
+      };
+    }
+
+    function getMergedFinalExamQuestions() {
+      const customForFinal = state.customQuestions.filter(q => q.targetId === 'final');
+      return [...BASE_FINAL_EXAM_QUESTIONS, ...customForFinal];
+    }
+
+    function resetAllDemoData() {
+      localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify([]));
+      localStorage.removeItem(STORAGE_KEY_CUSTOM_Q);
+      state.students = [];
+      state.customQuestions = [];
+      state.currentStudentId = null;
+      showToast('Data siswa dan bank soal tambahan telah dikosongkan.', 'info');
+      navigateTo('cover');
+    }
+
+    // =========================================================================
+    // 3. STATE APLIKASI & UTILITAS FORMAT WAKTU (MM:SS)
+    // =========================================================================
+    const state = {
+      view: 'cover',
+      students: loadStudents(),
+      teacherPin: loadTeacherPin(),
+      teacherAuthenticated: false, // Terkunci secara default sampai PIN dimasukkan
+      customQuestions: loadCustomQuestions(),
+      teacherMaterials: loadTeacherMaterials(),
+      studentSearchQuery: '',
+      currentStudentId: null,
+      activeLevelId: 'dasar',
+      activeExerciseId: '1.1',
+      // Simulator Visual Materi
+      demoGroups: 3,
+      demoItemsPerGroup: 4,
+      demoDistA: 4,
+      demoDistC: 3,
+      // Sesi Latihan / Evaluasi
+      session: null,
+      lastResult: null,
+      // State Dashboard Guru
+      teacherTab: 'overview', // 'overview' | 'scores' | 'wrong-details' | 'mistakes' | 'manage-questions' | 'recommendations'
+      wrongFilterStudent: 'all',
+      wrongFilterLevel: 'all',
+      customFormType: 'mcq' // 'mcq' | 'input'
+    };
+
+    let timerInterval = null;
+
+    function getCurrentStudent() {
+      return state.students.find(s => s.id === state.currentStudentId) || state.students[0];
+    }
+
+    function isLevelCompleted(student, levelId) {
+      const level = LEVELS.find(l => l.id === levelId);
+      if (!level) return false;
+      return level.exercises.every(exId => {
+        const rec = student.exercises[exId];
+        return rec && rec.score >= 70;
+      });
+    }
+
+    function isLevelUnlocked(student, levelId) {
+      if (levelId === 'dasar') return true;
+      if (levelId === 'menengah') return isLevelCompleted(student, 'dasar');
+      if (levelId === 'lanjutan') return isLevelCompleted(student, 'menengah');
+      return false;
+    }
+
+    function isFinalExamUnlocked(student) {
+      return isLevelCompleted(student, 'dasar') &&
+             isLevelCompleted(student, 'menengah') &&
+             isLevelCompleted(student, 'lanjutan');
+    }
+
+    function getStudentSummary(student) {
+      const allExIds = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3'];
+      let completedCount = 0;
+      let attemptedCount = 0;
+      let totalScore = 0;
+      let totalTime = 0;
+
+      allExIds.forEach(id => {
+        const rec = student.exercises[id];
+        if (rec) {
+          attemptedCount++;
+          totalScore += rec.score;
+          totalTime += rec.timeSpent || 0;
+          if (rec.score >= 70) completedCount++;
+        }
+      });
+
+      const avgScore = attemptedCount > 0 ? Math.round(totalScore / attemptedCount) : 0;
+      const progressPct = Math.round((completedCount / allExIds.length) * 100);
+
+      return {
+        completedCount,
+        totalExercises: allExIds.length,
+        attemptedCount,
+        avgScore,
+        totalTime,
+        progressPct
+      };
+    }
+
+    // Format countdown MM:SS (contoh: 120 -> 02:00)
+    function formatCountdownMMSS(sec) {
+      const s = Math.max(0, sec);
+      const mins = Math.floor(s / 60);
+      const remSecs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function formatSecondsReadable(sec) {
+      if (!sec || sec <= 0) return '0 dtk';
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      if (m === 0) return `${s} dtk`;
+      return `${m} mnt ${s} dtk`;
+    }
+
+    function getFormattedTimestamp() {
+      const now = new Date();
+      return now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) +
+             ', ' +
+             now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // =========================================================================
+    // 4. TOAST NOTIFICATION & MODAL KEAMANAN PIN GURU
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        warning: 'bg-amber-500 text-white border-amber-600',
+        info: 'bg-slate-800 text-white border-slate-900'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-container').innerHTML = '';
+    }
+
+    // Membuka Modal PIN saat mencoba masuk ke Dashboard Guru
+    function requestTeacherAccess() {
+      if (state.teacherAuthenticated) {
+        navigateTo('teacher-dashboard');
+        return;
+      }
+
+      const modalContainer = document.getElementById('modal-container');
+      modalContainer.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-fadeIn">
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <button onclick="closeModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <h2 class="font-display text-2xl font-bold text-slate-900">Akses Terkunci — Khusus Guru</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              Masukkan <strong>PIN Keamanan Guru</strong> untuk membuka Teacher Monitoring Dashboard dan Bank Soal.
+            </p>
+
+            <div class="mt-5 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Masukkan PIN Guru:</label>
+                <input
+                  id="teacher-pin-input"
+                  type="password"
+                  maxlength="10"
+                  inputmode="numeric"
+                  onkeydown="if(event.key==='Enter') verifyTeacherPin()"
+                  placeholder="••••••"
+                  class="w-full rounded-2xl border-2 border-slate-300 px-4 py-3 text-center text-2xl tracking-[0.4em] font-extrabold text-slate-900 focus:outline-none focus:border-indigo-600"
+                />
+                <p id="pin-error-msg" class="hidden text-xs font-bold text-rose-600 mt-1.5">
+                  <i class="fa-solid fa-circle-exclamation mr-1"></i> PIN salah! Silakan periksa kembali PIN guru.
+                </p>
+              </div>
+
+              <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-800 flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-indigo-600 shrink-0"></i>
+                <span>Petunjuk Demo / Peneliti: PIN default adalah <strong class="font-mono bg-white px-1.5 py-0.5 rounded border border-indigo-200">123456</strong></span>
+              </div>
+
+              <div class="flex gap-3 pt-1">
+                <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                  Batal
+                </button>
+                <button onclick="verifyTeacherPin()" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition">
+                  Buka Dashboard
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const inp = document.getElementById('teacher-pin-input');
+        if (inp) inp.focus();
+      }, 50);
+    }
+
+    function verifyTeacherPin() {
+      const inp = document.getElementById('teacher-pin-input');
+      const err = document.getElementById('pin-error-msg');
+      if (!inp) return;
+
+      if (inp.value.trim() === state.teacherPin) {
+        state.teacherAuthenticated = true;
+        closeModal();
+        showToast('Autentikasi berhasil! Selamat datang di Dashboard Guru.', 'success');
+        navigateTo('teacher-dashboard');
+      } else {
+        if (err) err.classList.remove('hidden');
+        inp.classList.add('border-rose-500');
+        inp.value = '';
+        inp.focus();
+      }
+    }
+
+    function lockTeacherSession() {
+      state.teacherAuthenticated = false;
+      showToast('Sesi Dashboard Guru telah dikunci kembali.', 'info');
+      navigateTo('cover');
+    }
+
+    // Modal Ganti PIN Guru di dalam Dashboard Guru
+    function openChangePinModal() {
+      const modalContainer = document.getElementById('modal-container');
+      modalContainer.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-display text-xl font-bold text-slate-900"><i class="fa-solid fa-key text-indigo-600 mr-2"></i>Ganti PIN Keamanan Guru</h2>
+              <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">PIN Lama:</label>
+                <input id="old-pin-input" type="password" inputmode="numeric" placeholder="Masukkan PIN saat ini" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-bold focus:outline-none focus:border-indigo-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">PIN Baru (Minimal 4 angka):</label>
+                <input id="new-pin-input" type="password" inputmode="numeric" placeholder="Masukkan PIN baru" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-bold focus:outline-none focus:border-indigo-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi PIN Baru:</label>
+                <input id="confirm-pin-input" type="password" inputmode="numeric" placeholder="Ulangi PIN baru" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-bold focus:outline-none focus:border-indigo-600" />
+              </div>
+
+              <div class="flex gap-3 pt-2">
+                <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+                <button onclick="handleSaveNewPin()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow">Simpan PIN</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleSaveNewPin() {
+      const oldPin = document.getElementById('old-pin-input').value.trim();
+      const newPin = document.getElementById('new-pin-input').value.trim();
+      const confirmPin = document.getElementById('confirm-pin-input').value.trim();
+
+      if (oldPin !== state.teacherPin) {
+        showToast('PIN lama tidak sesuai!', 'error');
+        return;
+      }
+      if (newPin.length < 4) {
+        showToast('PIN baru minimal terdiri dari 4 karakter/angka!', 'warning');
+        return;
+      }
+      if (newPin !== confirmPin) {
+        showToast('Konfirmasi PIN baru tidak cocok!', 'error');
+        return;
+      }
+
+      saveTeacherPin(newPin);
+      closeModal();
+      showToast('PIN keamanan guru berhasil diperbarui!', 'success');
+    }
+
+    function clearTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function navigateTo(view, params = {}) {
+      // Proteksi rute: jika menuju teacher-dashboard tapi belum terautentikasi PIN
+      if (view === 'teacher-dashboard' && !state.teacherAuthenticated) {
+        requestTeacherAccess();
+        return;
+      }
+      clearTimer();
+      Object.assign(state, params);
+      state.view = view;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    // =========================================================================
+    // 5. AKSI SISWA: LOGIN, LATIHAN (TIMER 2 MENIT), LOG SALAH, & EVALUASI
+    // =========================================================================
+    function enterAsStudent() {
+      const newNameEl = document.getElementById('new-student-name');
+      const newName = newNameEl ? newNameEl.value.trim() : '';
+      const classEl = document.getElementById('new-student-class');
+      const className = classEl ? classEl.value.trim() : '';
+
+      if (!newName || !className) {
+        showToast('Nama lengkap dan kelas wajib diisi terlebih dahulu!', 'warning');
+        if (!newName && newNameEl) newNameEl.focus();
+        else if (classEl) classEl.focus();
+        return;
+      }
+
+      const newId = 'stu-' + Date.now();
+      const newStudent = {
+        id: newId,
+        name: newName,
+        className: className.toUpperCase().startsWith('KELAS') ? className : `Kelas ${className}`,
+        exercises: {},
+        finalExam: null,
+        mistakesLog: [],
+        wrongAnswers: []
+      };
+      state.students.push(newStudent);
+      saveStudents(state.students);
+      state.currentStudentId = newId;
+      showToast(`Selamat datang, ${newName}! Profil belajarmu siap.`, 'success');
+      navigateTo('student-dashboard');
+    }
+
+    function startExercise(exerciseId) {
+      const ex = getMergedExercise(exerciseId);
+      if (!ex) return;
+
+      state.activeExerciseId = exerciseId;
+      state.activeLevelId = ex.levelId;
+      state.session = {
+        mode: 'exercise',
+        exerciseId: exerciseId,
+        questions: ex.questions,
+        currentIndex: 0,
+        answers: {},
+        feedbackShown: false,
+        startTime: Date.now(),
+        timeLimit: ex.timeLimit, // 120 detik (2 menit) untuk 1.3, 2.3, 3.3
+        remainingTime: ex.timeLimit
+      };
+
+      navigateTo('exercise');
+
+      if (ex.timeLimit > 0) {
+        startCountdownTimer();
+      }
+    }
+
+    function startFinalExam() {
+      const student = getCurrentStudent();
+      if (!isFinalExamUnlocked(student)) {
+        showToast('Selesaikan semua materi (Dasar, Menengah, Lanjutan) terlebih dahulu!', 'warning');
+        return;
+      }
+
+      const finalQuestions = getMergedFinalExamQuestions();
+      state.session = {
+        mode: 'final',
+        questions: finalQuestions,
+        currentIndex: 0,
+        answers: {},
+        startTime: Date.now(),
+        timeLimit: 300, // 5 menit untuk Evaluasi Akhir
+        remainingTime: 300
+      };
+
+      navigateTo('final-exam');
+      startCountdownTimer();
+    }
+
+    function startCountdownTimer() {
+      clearTimer();
+      timerInterval = setInterval(() => {
+        if (!state.session) {
+          clearTimer();
+          return;
+        }
+        state.session.remainingTime -= 1;
+        const timerBadge = document.getElementById('timer-display');
+        if (timerBadge) {
+          timerBadge.textContent = formatCountdownMMSS(state.session.remainingTime);
+          // Peringatan visual saat sisa waktu < 20 detik
+          if (state.session.remainingTime < 20) {
+            timerBadge.parentElement.classList.remove('bg-amber-100', 'text-amber-800', 'text-amber-900');
+            timerBadge.parentElement.classList.add('bg-rose-600', 'text-white', 'animate-pulse');
+          }
+        }
+
+        if (state.session.remainingTime <= 0) {
+          clearTimer();
+          showToast('Waktu 2 menit habis! Jawabanmu otomatis dikumpulkan.', 'warning');
+          if (state.session.mode === 'exercise') {
+            finishExerciseSession();
+          } else {
+            finishFinalExamSession();
+          }
+        }
+      }, 1000);
+    }
+
+    // Mencatat detail jawaban salah siswa ke dalam profil siswa
+    function recordStudentWrongAnswer(student, levelId, exerciseId, exerciseTitle, questionObj, userAns) {
+      if (!student.wrongAnswers) student.wrongAnswers = [];
+      student.wrongAnswers.unshift({
+        id: 'wa-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        levelId: levelId,
+        exerciseId: exerciseId,
+        exerciseTitle: exerciseTitle,
+        questionText: questionObj.text,
+        studentAnswer: String(userAns || '(Kosong)'),
+        correctAnswer: String(questionObj.answer),
+        explanation: questionObj.explanation || 'Periksa kembali langkah perhitungan perkalian.',
+        timestamp: getFormattedTimestamp()
+      });
+
+      const cat = questionObj.category || 'Soal Tambahan Guru';
+      const existingMistake = student.mistakesLog.find(
+        m => m.levelId === levelId && m.category === cat
+      );
+      if (existingMistake) {
+        existingMistake.count += 1;
+      } else {
+        student.mistakesLog.push({
+          levelId: levelId,
+          category: cat,
+          count: 1
+        });
+      }
+    }
+
+    function submitExerciseAnswer(selectedOption = null) {
+      const sess = state.session;
+      if (!sess || sess.feedbackShown) return;
+
+      const q = sess.questions[sess.currentIndex];
+      let userAns = selectedOption;
+
+      if (q.type === 'input') {
+        const inputEl = document.getElementById('exercise-text-input');
+        if (!inputEl || !inputEl.value.trim()) {
+          showToast('Silakan ketik jawabanmu terlebih dahulu!', 'warning');
+          if (inputEl) inputEl.focus();
+          return;
+        }
+        userAns = inputEl.value.trim();
+      }
+
+      const normalizedUser = String(userAns).toLowerCase().replace(/\s+/g, '');
+      const normalizedCorrect = String(q.answer).toLowerCase().replace(/\s+/g, '');
+      const isCorrect = normalizedUser === normalizedCorrect;
+
+      sess.answers[sess.currentIndex] = {
+        userAnswer: userAns,
+        isCorrect: isCorrect
+      };
+      sess.feedbackShown = true;
+
+      if (!isCorrect) {
+        const student = getCurrentStudent();
+        const ex = getMergedExercise(sess.exerciseId);
+        recordStudentWrongAnswer(student, ex.levelId, ex.id, ex.title, q, userAns);
+        saveStudents(state.students);
+      }
+
+      render();
+    }
+
+    function nextExerciseQuestion() {
+      const sess = state.session;
+      if (!sess) return;
+
+      if (sess.currentIndex < sess.questions.length - 1) {
+        sess.currentIndex += 1;
+        sess.feedbackShown = false;
+        render();
+      } else {
+        finishExerciseSession();
+      }
+    }
+
+    function finishExerciseSession() {
+      clearTimer();
+      const sess = state.session;
+      if (!sess) return;
+
+      const totalQ = sess.questions.length;
+      let correctCount = 0;
+      sess.questions.forEach((q, idx) => {
+        if (sess.answers[idx] && sess.answers[idx].isCorrect) {
+          correctCount++;
+        }
+      });
+
+      const score = Math.round((correctCount / totalQ) * 100);
+      const timeSpent = Math.max(5, Math.round((Date.now() - sess.startTime) / 1000));
+      const passed = score >= 70;
+
+      const student = getCurrentStudent();
+      const prevRecord = student.exercises[sess.exerciseId];
+      const attempts = prevRecord ? (prevRecord.attempts || 1) + 1 : 1;
+      const bestScore = prevRecord ? Math.max(prevRecord.score, score) : score;
+
+      student.exercises[sess.exerciseId] = {
+        score: bestScore,
+        lastScore: score,
+        timeSpent: timeSpent,
+        attempts: attempts,
+        completed: bestScore >= 70
+      };
+      saveStudents(state.students);
+
+      state.lastResult = {
+        type: 'exercise',
+        exerciseId: sess.exerciseId,
+        score,
+        correctCount,
+        totalQ,
+        timeSpent,
+        passed
+      };
+      state.session = null;
+      navigateTo('exercise-result');
+    }
+
+    function selectFinalAnswer(val) {
+      const sess = state.session;
+      if (!sess) return;
+      const q = sess.questions[sess.currentIndex];
+      const isCorrect = String(val).toLowerCase().replace(/\s+/g, '') === String(q.answer).toLowerCase().replace(/\s+/g, '');
+      sess.answers[sess.currentIndex] = { userAnswer: val, isCorrect };
+      render();
+    }
+
+    function handleFinalInputNext(stepDelta) {
+      const sess = state.session;
+      if (!sess) return;
+      const q = sess.questions[sess.currentIndex];
+      if (q.type === 'input') {
+        const inputEl = document.getElementById('final-text-input');
+        if (inputEl && inputEl.value.trim()) {
+          const val = inputEl.value.trim();
+          const isCorrect = val.toLowerCase().replace(/\s+/g, '') === String(q.answer).toLowerCase().replace(/\s+/g, '');
+          sess.answers[sess.currentIndex] = { userAnswer: val, isCorrect };
+        }
+      }
+      const nextIdx = sess.currentIndex + stepDelta;
+      if (nextIdx >= 0 && nextIdx < sess.questions.length) {
+        sess.currentIndex = nextIdx;
+        render();
+      }
+    }
+
+    function finishFinalExamSession() {
+      const sess = state.session;
+      if (!sess) return;
+
+      const q = sess.questions[sess.currentIndex];
+      if (q && q.type === 'input') {
+        const inputEl = document.getElementById('final-text-input');
+        if (inputEl && inputEl.value.trim()) {
+          const val = inputEl.value.trim();
+          const isCorrect = val.toLowerCase().replace(/\s+/g, '') === String(q.answer).toLowerCase().replace(/\s+/g, '');
+          sess.answers[sess.currentIndex] = { userAnswer: val, isCorrect };
+        }
+      }
+
+      clearTimer();
+      const totalQ = sess.questions.length;
+      let correctCount = 0;
+      const student = getCurrentStudent();
+
+      sess.questions.forEach((item, idx) => {
+        const ans = sess.answers[idx];
+        if (ans && ans.isCorrect) {
+          correctCount++;
+        } else {
+          recordStudentWrongAnswer(
+            student,
+            item.levelId || 'lanjutan',
+            'final',
+            'Evaluasi Akhir Pembelajaran',
+            item,
+            ans ? ans.userAnswer : 'Tidak dijawab'
+          );
+        }
+      });
+
+      const score = Math.round((correctCount / totalQ) * 100);
+      const timeSpent = Math.max(10, Math.round((Date.now() - sess.startTime) / 1000));
+
+      student.finalExam = {
+        score,
+        timeSpent,
+        completed: score >= 70,
+        date: new Date().toISOString().split('T')[0]
+      };
+      saveStudents(state.students);
+
+      state.lastResult = {
+        type: 'final',
+        score,
+        correctCount,
+        totalQ,
+        timeSpent,
+        passed: score >= 70,
+        questions: sess.questions,
+        answers: sess.answers
+      };
+      state.session = null;
+      navigateTo('final-result');
+    }
+
+    // =========================================================================
+    // 6. AKSI GURU: TAMBAH & HAPUS SOAL MANUAL KE BANK SOAL
+    // =========================================================================
+    function handleAddCustomQuestion(event) {
+      event.preventDefault();
+      const targetId = document.getElementById('cq-target').value;
+      const qType = document.getElementById('cq-type').value;
+      const category = document.getElementById('cq-category').value.trim() || 'Soal Tambahan Guru';
+      const text = document.getElementById('cq-text').value.trim();
+      const explanation = document.getElementById('cq-explanation').value.trim() || 'Perhatikan konsep operasi perkalian yang telah dipelajari.';
+
+      if (!text) {
+        showToast('Teks pertanyaan soal wajib diisi!', 'warning');
+        return;
+      }
+
+      let levelId = 'dasar';
+      if (targetId.startsWith('2.')) levelId = 'menengah';
+      else if (targetId.startsWith('3.') || targetId === 'final') levelId = 'lanjutan';
+
+      let newQuestionObj = {
+        id: 'custom-' + Date.now(),
+        targetId: targetId,
+        levelId: levelId,
+        type: qType,
+        category: category,
+        text: text,
+        explanation: explanation,
+        isCustom: true
+      };
+
+      if (qType === 'mcq') {
+        const optA = document.getElementById('cq-opt-a').value.trim();
+        const optB = document.getElementById('cq-opt-b').value.trim();
+        const optC = document.getElementById('cq-opt-c').value.trim();
+        const optD = document.getElementById('cq-opt-d').value.trim();
+        const correctKey = document.getElementById('cq-correct-option').value;
+
+        if (!optA || !optB || !optC || !optD) {
+          showToast('Keempat pilihan jawaban (A, B, C, D) harus diisi!', 'warning');
+          return;
+        }
+
+        const optionMap = { A: optA, B: optB, C: optC, D: optD };
+        newQuestionObj.options = [optA, optB, optC, optD];
+        newQuestionObj.answer = optionMap[correctKey];
+      } else {
+        const shortAns = document.getElementById('cq-short-answer').value.trim();
+        if (!shortAns) {
+          showToast('Kunci jawaban isian singkat wajib diisi!', 'warning');
+          return;
+        }
+        newQuestionObj.answer = shortAns;
+      }
+
+      const updated = [newQuestionObj, ...state.customQuestions];
+      saveCustomQuestions(updated);
+      showToast('Soal baru berhasil ditambahkan ke bank soal latihan!', 'success');
+      render();
+    }
+
+    function deleteCustomQuestion(questionId) {
+      const updated = state.customQuestions.filter(q => q.id !== questionId);
+      saveCustomQuestions(updated);
+      showToast('Soal manual berhasil dihapus dari bank soal.', 'info');
+      render();
+    }
+
+    // =========================================================================
+    // 7. RENDER ANTARMUKA (NAVBAR, COVER, SISWA, LATIHAN, GURU)
+    // =========================================================================
+    function renderNavbar() {
+      const navbar = document.getElementById('main-navbar');
+      const roleBadge = document.getElementById('nav-role-badge');
+      const actions = document.getElementById('nav-actions');
+
+      if (state.view === 'cover') {
+        navbar.classList.add('hidden');
+        return;
+      }
+
+      navbar.classList.remove('hidden');
+
+      if (state.view === 'teacher-dashboard') {
+        roleBadge.textContent = 'Teacher Dashboard (Terautentikasi)';
+        roleBadge.className = 'text-[11px] font-bold uppercase tracking-wider text-indigo-600';
+        actions.innerHTML = `
+          <button onclick="navigateTo('student-dashboard')" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span class="hidden sm:inline">Mode Siswa</span>
+          </button>
+          <button onclick="lockTeacherSession()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition flex items-center gap-1.5" title="Kunci & Keluar dari Dashboard Guru">
+            <i class="fa-solid fa-lock"></i>
+            <span class="hidden sm:inline">Kunci & Keluar</span>
+          </button>
+        `;
+      } else {
+        const student = getCurrentStudent();
+        roleBadge.textContent = `Siswa: ${student.name}`;
+        roleBadge.className = 'text-[11px] font-bold uppercase tracking-wider text-emerald-600 truncate max-w-[160px] sm:max-w-xs block';
+        actions.innerHTML = `
+          <button onclick="navigateTo('student-dashboard')" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ${state.view === 'student-dashboard' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'} transition flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-line"></i>
+            <span class="hidden md:inline">Dashboard</span>
+          </button>
+          <button onclick="navigateTo('material-menu')" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold ${['material-menu','material-study'].includes(state.view) ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'} transition flex items-center gap-1.5">
+            <i class="fa-solid fa-book-open"></i>
+            <span class="hidden md:inline">Pilih Materi</span>
+          </button>
+          <button onclick="navigateTo('cover')" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 transition" title="Kembali ke Cover">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        `;
+      }
+    }
+
+    // A. HALAMAN COVER
+    function renderCover() {
+      return `
+        <div class="flex-1 bg-gradient-to-br from-blue-50 via-indigo-50 to-amber-50 flex items-center justify-center p-4 sm:p-8">
+          <div class="max-w-5xl w-full bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            
+            <!-- Sisi Kiri: Identitas Media -->
+            <div class="lg:col-span-7 bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+              <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 pointer-events-none"></div>
+              <div class="absolute -left-10 -bottom-16 w-56 h-56 rounded-full bg-amber-400/20 pointer-events-none"></div>
+
+              <div class="relative z-10">
+                <h1 class="font-display text-3xl sm:text-5xl font-bold leading-tight mb-3">
+                  ${DEVELOPER_INFO.title}
+                </h1>
+                <p class="text-blue-100 text-base sm:text-lg font-medium mb-6">
+                  ${DEVELOPER_INFO.subtitle} pada Materi Operasi Perkalian
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+                  <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3.5 border border-white/15">
+                    <div class="flex items-center gap-2.5 font-bold text-sm mb-1 text-amber-300">
+                      <i class="fa-solid fa-gamepad"></i>
+                      <span>Antarmuka Siswa</span>
+                    </div>
+                    <p class="text-xs text-blue-100 leading-relaxed">
+                      Materi visual interaktif, 9 tahap latihan drill bertingkat (timer 2 menit), umpan balik langsung & evaluasi akhir.
+                    </p>
+                  </div>
+                  <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3.5 border border-white/15">
+                    <div class="flex items-center gap-2.5 font-bold text-sm mb-1 text-emerald-300">
+                      <i class="fa-solid fa-shield-halved"></i>
+                      <span>Teacher Dashboard (PIN)</span>
+                    </div>
+                    <p class="text-xs text-blue-100 leading-relaxed">
+                      Monitoring progres, rincian jawaban salah tiap siswa, analitik kesalahan & tambah soal manual.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="relative z-10 pt-5 border-t border-white/20 text-xs text-blue-100 space-y-1">
+                <p class="font-bold text-white uppercase tracking-wider text-[11px]">Identitas Pengembang</p>
+                <p><i class="fa-solid fa-user-pen w-4 text-amber-300"></i> ${DEVELOPER_INFO.developer}</p>
+                <p><i class="fa-solid fa-building-columns w-4 text-amber-300"></i> ${DEVELOPER_INFO.institution}</p>
+              </div>
+            </div>
+
+            <!-- Sisi Kanan: Pemilihan Mode Masuk -->
+            <div class="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-white">
+              <div class="mb-6">
+                <h2 class="font-display text-2xl font-bold text-slate-900">Mulai Pembelajaran</h2>
+                <p class="text-sm text-slate-500 mt-1">Pilih peran pengguna untuk masuk ke sistem.</p>
+              </div>
+
+              <!-- Kartu Masuk Siswa -->
+              <div class="bg-blue-50/70 border-2 border-blue-200 rounded-2xl p-5 mb-5">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-child-reaching text-lg"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-slate-900 text-base">Masuk sebagai Siswa</h3>
+                    <p class="text-xs text-slate-500">Belajar materi & kerjakan latihan drill</p>
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  <div>
+                    <label for="new-student-name" class="block text-xs font-bold text-slate-700 mb-1">Masukkan Nama Lengkap:</label>
+                    <input id="new-student-name" type="text" autocomplete="name" placeholder="Ketik nama lengkap siswa..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label for="new-student-class" class="block text-xs font-bold text-slate-700 mb-1">Masukkan Kelas:</label>
+                    <input id="new-student-class" type="text" required placeholder="Contoh: VII A" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
+                  <button onclick="enterAsStudent()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                    <span>Mulai Belajar Sekarang</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Kartu Masuk Guru (Dilindungi PIN) -->
+              <div class="bg-indigo-50/60 border-2 border-indigo-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <i class="fa-solid fa-lock text-base"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Teacher Dashboard</h3>
+                    <p class="text-[11px] text-slate-500">Terkunci • Khusus Guru (PIN)</p>
+                  </div>
+                </div>
+                <button onclick="requestTeacherAccess()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition shrink-0 flex items-center gap-1.5">
+                  <i class="fa-solid fa-key"></i>
+                  <span>Masuk Guru</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // B. DASHBOARD SISWA
+    function renderStudentDashboard() {
+      const student = getCurrentStudent();
+      const summary = getStudentSummary(student);
+      const finalUnlocked = isFinalExamUnlocked(student);
+
+      return `
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          
+          <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amber-200 text-xs font-bold mb-2">
+                Dashboard Monitoring Mandiri Siswa
+              </span>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold">Halo, ${student.name}! 👋</h1>
+              <p class="text-blue-100 text-sm sm:text-base mt-1 max-w-2xl">
+                Pantau progres belajarmu di sini. Selesaikan setiap latihan dengan nilai minimal <strong class="text-amber-300">70</strong> untuk membuka level berikutnya!
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3 shrink-0">
+              <button onclick="navigateTo('material-menu')" class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm shadow-md transition flex items-center gap-2">
+                <i class="fa-solid fa-play"></i>
+                <span>Lanjut Belajar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Kartu Statistik -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Progres Ketuntasan</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <i class="fa-solid fa-bars-progress"></i>
+                </div>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${summary.progressPct}%</p>
+              <p class="text-xs text-slate-500 mt-1">${summary.completedCount} dari ${summary.totalExercises} latihan tuntas</p>
+              <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
+                <div class="bg-emerald-500 h-full rounded-full transition-all" style="width: ${summary.progressPct}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Rata-rata Skor</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                  <i class="fa-solid fa-star"></i>
+                </div>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${summary.avgScore}</p>
+              <p class="text-xs text-slate-500 mt-1">KKM Ketuntasan: 70</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Total Waktu Belajar</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                  <i class="fa-solid fa-stopwatch"></i>
+                </div>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${formatSecondsReadable(summary.totalTime)}</p>
+              <p class="text-xs text-slate-500 mt-1">${summary.attemptedCount} paket latihan dikerjakan</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Evaluasi Akhir</span>
+                <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
+                  <i class="fa-solid fa-trophy"></i>
+                </div>
+              </div>
+              <p class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+                ${student.finalExam ? student.finalExam.score : '-'}
+              </p>
+              <p class="text-xs mt-1 font-bold ${student.finalExam && student.finalExam.score >= 70 ? 'text-emerald-600' : 'text-slate-500'}">
+                ${student.finalExam ? (student.finalExam.score >= 70 ? 'Lulus Evaluasi Akhir' : 'Perlu Mengulang') : (finalUnlocked ? 'Siap Dikerjakan' : 'Terkunci')}
+              </p>
+            </div>
+          </div>
+
+          <!-- Rincian Ketuntasan Per Materi & Latihan -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-xl font-bold text-slate-900">Catatan Hasil Latihan & Status Ketuntasan</h2>
+                <p class="text-xs sm:text-sm text-slate-500">Klik tombol latihan untuk mengerjakan atau memperbaiki nilai yang belum tuntas.</p>
+              </div>
+              ${finalUnlocked ? `
+                <button onclick="startFinalExam()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2 self-start">
+                  <i class="fa-solid fa-award"></i>
+                  <span>${student.finalExam ? 'Ulangi Evaluasi Akhir' : 'Mulai Evaluasi Akhir'}</span>
+                </button>
+              ` : `
+                <span class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold inline-flex items-center gap-1.5 self-start">
+                  <i class="fa-solid fa-lock"></i> Evaluasi Akhir terbuka setelah semua level tuntas
+                </span>
+              `}
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              ${LEVELS.map(level => {
+                const unlocked = isLevelUnlocked(student, level.id);
+                const levelDone = isLevelCompleted(student, level.id);
+                return `
+                  <div class="p-6 ${unlocked ? 'bg-white' : 'bg-slate-50/70'}">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold ${unlocked ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-500'}">
+                          <i class="fa-solid ${level.icon}"></i>
+                        </div>
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-slate-900">${level.title}</h3>
+                            ${levelDone
+                              ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Tuntas</span>'
+                              : unlocked
+                                ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Sedang Dipelajari</span>'
+                                : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600"><i class="fa-solid fa-lock mr-1"></i>Terkunci</span>'
+                            }
+                          </div>
+                          <p class="text-xs text-slate-500">${level.subtitle}</p>
+                        </div>
+                      </div>
+
+                      ${unlocked ? `
+                        <button onclick="navigateTo('material-study', { activeLevelId: '${level.id}' })" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition self-start sm:self-auto">
+                          <i class="fa-solid fa-book-open mr-1"></i> Baca Materi
+                        </button>
+                      ` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      ${level.exercises.map(exId => {
+                        const ex = getMergedExercise(exId);
+                        const rec = student.exercises[exId];
+                        const isPassed = rec && rec.score >= 70;
+                        return `
+                          <div class="rounded-2xl border ${isPassed ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white'} p-4 flex flex-col justify-between gap-3">
+                            <div>
+                              <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-xs font-bold text-slate-800">${ex.title.split(':')[0]} (${ex.questions.length} Soal)</span>
+                                ${rec
+                                  ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isPassed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                      ${isPassed ? 'Tuntas' : 'Belum Tuntas'}
+                                     </span>`
+                                  : '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500">Belum Dikerjakan</span>'
+                                }
+                              </div>
+                              <p class="text-xs text-slate-500 line-clamp-1">${ex.typeLabel}</p>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                              <div class="text-xs">
+                                <span class="text-slate-500">Skor: </span>
+                                <span class="font-bold ${rec ? (isPassed ? 'text-emerald-700' : 'text-rose-600') : 'text-slate-400'}">
+                                  ${rec ? rec.score : '-'}
+                                </span>
+                                ${rec ? `<span class="text-[11px] text-slate-400 ml-1">(${formatSecondsReadable(rec.timeSpent)})</span>` : ''}
+                              </div>
+                              <button
+                                ${!unlocked ? 'disabled' : ''}
+                                onclick="startExercise('${exId}')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${!unlocked ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : isPassed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'}">
+                                ${!unlocked ? 'Terkunci' : rec ? 'Latih Lagi' : 'Kerjakan'}
+                              </button>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // C. MENU PEMILIHAN MATERI
+    function renderMaterialMenu() {
+      const student = getCurrentStudent();
+      const finalUnlocked = isFinalExamUnlocked(student);
+      const totalFinalQ = getMergedFinalExamQuestions().length;
+
+      return `
+        <div class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <div class="text-center max-w-2xl mx-auto">
+            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider">Alur Belajar Bertahap</span>
+            <h1 class="font-display text-2xl sm:text-4xl font-bold text-slate-900 mt-2">Pilih Tahap Materi Perkalian</h1>
+            <p class="text-sm text-slate-600 mt-2">
+              Pelajari konsep materi secara berurutan. Tuntaskan ketiga latihan di setiap level (skor minimal 70) untuk membuka level selanjutnya.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+            ${LEVELS.map(level => {
+              const unlocked = isLevelUnlocked(student, level.id);
+              const completed = isLevelCompleted(student, level.id);
+              const doneCount = level.exercises.filter(id => student.exercises[id] && student.exercises[id].score >= 70).length;
+
+              const colorMap = {
+                emerald: 'from-emerald-500 to-teal-600',
+                blue: 'from-blue-600 to-indigo-600',
+                purple: 'from-purple-600 to-fuchsia-600'
+              };
+
+              return `
+                <div class="bg-white rounded-3xl border-2 ${completed ? 'border-emerald-400' : unlocked ? 'border-blue-200' : 'border-slate-200 opacity-85'} shadow-sm overflow-hidden flex flex-col justify-between transition hover:shadow-md">
+                  <div>
+                    <div class="bg-gradient-to-r ${unlocked ? colorMap[level.color] : 'from-slate-400 to-slate-500'} p-6 text-white">
+                      <div class="flex items-center justify-between mb-3">
+                        <span class="px-3 py-1 rounded-full bg-white/20 text-xs font-bold">${level.badge}</span>
+                        <span class="text-xs font-bold flex items-center gap-1">
+                          ${completed ? '<i class="fa-solid fa-circle-check"></i> Tuntas' : unlocked ? '<i class="fa-solid fa-lock-open"></i> Terbuka' : '<i class="fa-solid fa-lock"></i> Terkunci'}
+                        </span>
+                      </div>
+                      <h2 class="font-display text-2xl font-bold">${level.title}</h2>
+                      <p class="text-xs text-white/90 mt-1">${level.subtitle}</p>
+                    </div>
+
+                    <div class="p-6 space-y-4">
+                      <p class="text-sm text-slate-600 leading-relaxed">${level.description}</p>
+
+                      <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                          <span class="text-slate-600">Ketuntasan Latihan</span>
+                          <span class="text-slate-900">${doneCount} / 3 Latihan</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${(doneCount / 3) * 100}%"></div>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5 pt-2">
+                        ${level.exercises.map(exId => {
+                          const ex = getMergedExercise(exId);
+                          const rec = student.exercises[exId];
+                          const ok = rec && rec.score >= 70;
+                          return `
+                            <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-slate-50">
+                              <span class="font-bold text-slate-700">${ex.title.split(':')[0]} (${ex.questions.length} soal)</span>
+                              <span class="font-bold ${ok ? 'text-emerald-600' : 'text-slate-400'}">
+                                ${rec ? `Nilai: ${rec.score}` : 'Belum'}
+                              </span>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="p-6 pt-0">
+                    ${unlocked ? `
+                      <button onclick="navigateTo('material-study', { activeLevelId: '${level.id}' })" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-blue-600 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                        <span>Buka Materi & Latihan</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                      </button>
+                    ` : `
+                      <div class="w-full py-3 px-4 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs text-center">
+                        <i class="fa-solid fa-lock mr-1"></i> Tuntaskan level sebelumnya terlebih dahulu
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 ${finalUnlocked ? 'border-amber-300' : 'border-slate-200'} rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-start gap-4">
+              <div class="w-14 h-14 rounded-2xl ${finalUnlocked ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-500'} flex items-center justify-center text-2xl shrink-0 shadow-sm">
+                <i class="fa-solid fa-trophy"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-display text-xl font-bold text-slate-900">Evaluasi Akhir Pembelajaran</h3>
+                  ${student.finalExam && student.finalExam.score >= 70 ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Tuntas</span>' : ''}
+                </div>
+                <p class="text-sm text-slate-600 mt-1">
+                  ${totalFinalQ} soal evaluasi komprehensif (Dasar, Menengah, Lanjutan) untuk mengukur penguasaan akhir tanpa bantuan umpan balik langsung.
+                </p>
+              </div>
+            </div>
+            <button
+              ${!finalUnlocked ? 'disabled' : ''}
+              onclick="startFinalExam()"
+              class="px-6 py-3.5 rounded-2xl font-bold text-sm shrink-0 transition ${finalUnlocked ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-md' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+              ${finalUnlocked ? 'Mulai Evaluasi Akhir' : '<i class="fa-solid fa-lock mr-1.5"></i>Terkunci'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // D. HALAMAN MATERI (DILENGKAPI SIMULATOR VISUAL INTERAKTIF)
+    function updateVisualDemo(key, delta) {
+      if (key === 'groups') state.demoGroups = Math.min(6, Math.max(1, state.demoGroups + delta));
+      else if (key === 'items') state.demoItemsPerGroup = Math.min(6, Math.max(1, state.demoItemsPerGroup + delta));
+      else if (key === 'distA') state.demoDistA = Math.min(9, Math.max(2, state.demoDistA + delta));
+      else if (key === 'distC') state.demoDistC = Math.min(9, Math.max(1, state.demoDistC + delta));
+      render();
+    }
+
+    function renderMaterialStudy() {
+      const level = LEVELS.find(l => l.id === state.activeLevelId) || LEVELS[0];
+      const student = getCurrentStudent();
+      let visualContent = '';
+
+      if (level.id === 'dasar') {
+        const g = state.demoGroups;
+        const n = state.demoItemsPerGroup;
+        const total = g * n;
+        const repeatedSum = Array(g).fill(n).join(' + ');
+
+        visualContent = `
+          <div class="space-y-6">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5">
+              <h3 class="font-display text-lg font-bold text-emerald-900 mb-2">
+                <i class="fa-solid fa-lightbulb text-amber-500 mr-1.5"></i> Apa itu Operasi Perkalian?
+              </h3>
+              <p class="text-sm text-emerald-900 leading-relaxed">
+                <strong>Perkalian adalah penjumlahan berulang dari bilangan yang sama.</strong><br/>
+                Jika terdapat <strong>a</strong> kelompok benda, dan setiap kelompok berisi <strong>b</strong> benda, maka bentuk perkaliannya ditulis:
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-white font-bold text-emerald-700 border border-emerald-200 mx-1">a × b = b + b + ... (sebanyak a kali)</span>
+              </p>
+            </div>
+
+            <div class="bg-white border-2 border-blue-200 rounded-3xl p-6 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Simulasi Visual Interaktif</span>
+                  <h4 class="font-display text-lg font-bold text-slate-900">Eksplorasi Kelompok Benda</h4>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                  <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs font-bold text-slate-600">Kelompok:</span>
+                    <button onclick="updateVisualDemo('groups', -1)" class="w-7 h-7 rounded-lg bg-white shadow text-slate-700 font-bold hover:bg-blue-50">-</button>
+                    <span class="font-bold text-sm w-4 text-center">${g}</span>
+                    <button onclick="updateVisualDemo('groups', 1)" class="w-7 h-7 rounded-lg bg-white shadow text-slate-700 font-bold hover:bg-blue-50">+</button>
+                  </div>
+                  <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs font-bold text-slate-600">Isi/Kelompok:</span>
+                    <button onclick="updateVisualDemo('items', -1)" class="w-7 h-7 rounded-lg bg-white shadow text-slate-700 font-bold hover:bg-blue-50">-</button>
+                    <span class="font-bold text-sm w-4 text-center">${n}</span>
+                    <button onclick="updateVisualDemo('items', 1)" class="w-7 h-7 rounded-lg bg-white shadow text-slate-700 font-bold hover:bg-blue-50">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-5">
+                ${Array(g).fill(0).map((_, idx) => `
+                  <div class="bg-amber-50 border-2 border-dashed border-amber-300 rounded-2xl p-3 text-center">
+                    <span class="text-[11px] font-bold text-amber-700 block mb-1.5">Kelompok ${idx + 1}</span>
+                    <div class="text-2xl tracking-widest min-h-[36px] flex items-center justify-center flex-wrap gap-1">
+                      ${'🍎'.repeat(n)}
+                    </div>
+                    <span class="text-xs font-bold text-slate-600 mt-1 block">(${n} apel)</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="bg-blue-600 text-white rounded-2xl p-4 text-center">
+                <p class="text-xs text-blue-100 mb-1">Penjumlahan Berulang: <strong>${repeatedSum} = ${total}</strong></p>
+                <p class="font-display text-2xl sm:text-3xl font-bold">${g} × ${n} = ${total}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (level.id === 'menengah') {
+        const a = state.demoDistA;
+        const b = 10;
+        const c = state.demoDistC;
+        const totalDist = a * (b + c);
+
+        visualContent = `
+          <div class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">1. Komutatif</span>
+                <h4 class="font-bold text-slate-900 text-sm mt-2">Sifat Pertukaran</h4>
+                <p class="text-xs text-slate-600 mt-1">Urutan bilangan yang dikalikan tidak mengubah hasil.</p>
+                <div class="mt-3 p-2.5 bg-white rounded-xl text-center font-bold text-blue-700 text-sm">
+                  a × b = b × a<br/>
+                  <span class="text-xs font-normal text-slate-600">Contoh: 4 × 12 = 12 × 4 = 48</span>
+                </div>
+              </div>
+
+              <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+                <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">2. Asosiatif</span>
+                <h4 class="font-bold text-slate-900 text-sm mt-2">Sifat Pengelompokan</h4>
+                <p class="text-xs text-slate-600 mt-1">Mengelompokkan pasangan perkalian memudahkan hitungan.</p>
+                <div class="mt-3 p-2.5 bg-white rounded-xl text-center font-bold text-indigo-700 text-sm">
+                  (a × b) × c = a × (b × c)<br/>
+                  <span class="text-xs font-normal text-slate-600">Contoh: (2 × 5) × 8 = 10 × 8 = 80</span>
+                </div>
+              </div>
+
+              <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4">
+                <span class="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-[11px] font-bold">3. Distributif</span>
+                <h4 class="font-bold text-slate-900 text-sm mt-2">Sifat Penyebaran</h4>
+                <p class="text-xs text-slate-600 mt-1">Memecah bilangan besar menjadi puluhan dan satuan.</p>
+                <div class="mt-3 p-2.5 bg-white rounded-xl text-center font-bold text-purple-700 text-sm">
+                  a × (b + c) = (a × b) + (a × c)<br/>
+                  <span class="text-xs font-normal text-slate-600">Contoh: 4 × 13 = (4×10) + (4×3)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border-2 border-indigo-200 rounded-3xl p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Trik Hitung Cepat</span>
+                  <h4 class="font-display text-lg font-bold text-slate-900">Visualisasi Sifat Distributif: ${a} × ${b + c}</h4>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold">
+                    <span>Pengali:</span>
+                    <button onclick="updateVisualDemo('distA', -1)" class="w-6 h-6 rounded bg-white shadow">-</button>
+                    <span>${a}</span>
+                    <button onclick="updateVisualDemo('distA', 1)" class="w-6 h-6 rounded bg-white shadow">+</button>
+                  </div>
+                  <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold">
+                    <span>Satuan:</span>
+                    <button onclick="updateVisualDemo('distC', -1)" class="w-6 h-6 rounded bg-white shadow">-</button>
+                    <span>${c}</span>
+                    <button onclick="updateVisualDemo('distC', 1)" class="w-6 h-6 rounded bg-white shadow">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-center my-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+                  <span class="text-xs font-bold text-blue-600 block">Bagian Puluhan</span>
+                  <p class="font-display text-xl font-bold text-slate-900 mt-1">${a} × ${b} = ${a * b}</p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                  <span class="text-xs font-bold text-amber-600 block">Bagian Satuan</span>
+                  <p class="font-display text-xl font-bold text-slate-900 mt-1">${a} × ${c} = ${a * c}</p>
+                </div>
+                <div class="bg-indigo-600 text-white rounded-2xl p-4">
+                  <span class="text-xs font-bold text-indigo-200 block">Jumlah Total</span>
+                  <p class="font-display text-xl font-bold mt-1">${a * b} + ${a * c} = ${totalDist}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        visualContent = `
+          <div class="space-y-6">
+            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-5">
+              <h3 class="font-display text-lg font-bold text-purple-900 mb-2">
+                <i class="fa-solid fa-compass text-purple-600 mr-1.5"></i> Langkah Menyelesaikan Soal Cerita Perkalian
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                <div class="bg-white rounded-xl p-3.5 border border-purple-100">
+                  <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs font-bold inline-flex items-center justify-center mb-1.5">1</span>
+                  <h4 class="font-bold text-xs text-slate-900">Identifikasi Informasi</h4>
+                  <p class="text-xs text-slate-600 mt-1">Temukan kata kunci seperti <em>"setiap kotak berisi..."</em> atau <em>"tiap baris..."</em>.</p>
+                </div>
+                <div class="bg-white rounded-xl p-3.5 border border-purple-100">
+                  <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs font-bold inline-flex items-center justify-center mb-1.5">2</span>
+                  <h4 class="font-bold text-xs text-slate-900">Susun Kalimat Matematika</h4>
+                  <p class="text-xs text-slate-600 mt-1">Kalikan banyak wadah/kelompok dengan isi masing-masing wadah.</p>
+                </div>
+                <div class="bg-white rounded-xl p-3.5 border border-purple-100">
+                  <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs font-bold inline-flex items-center justify-center mb-1.5">3</span>
+                  <h4 class="font-bold text-xs text-slate-900">Cek Operasi Lanjutan</h4>
+                  <p class="text-xs text-slate-600 mt-1">Perhatikan apakah setelah dikalikan masih ada yang diberikan (dikurang) atau ditambah.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border-2 border-purple-200 rounded-3xl p-6">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Contoh Pemecahan Masalah</span>
+              <p class="text-sm font-semibold text-slate-800 mt-2 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                "Di perpustakaan sekolah terdapat <strong>6 rak buku</strong>. Setiap rak berisi <strong>15 buku cerita</strong>. Jika <strong>12 buku</strong> sedang dipinjam siswa, berapa sisa buku cerita di rak?"
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+                  <span class="text-xs font-bold text-blue-700">Tahap 1: Hitung Total Buku</span>
+                  <p class="font-display text-lg font-bold text-slate-900 mt-1">6 rak × 15 buku = 90 buku</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                  <span class="text-xs font-bold text-emerald-700">Tahap 2: Kurangi Buku Dipinjam</span>
+                  <p class="font-display text-lg font-bold text-slate-900 mt-1">90 buku − 12 buku = 78 buku</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button onclick="navigateTo('material-menu')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Kembali ke Daftar Materi</span>
+            </button>
+            <span class="px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
+              ${level.badge}: ${level.title}
+            </span>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">${level.title}</h1>
+            <p class="text-sm text-slate-500 mt-1 mb-6">${level.subtitle}</p>
+            ${visualContent}
+          </div>
+
+          ${state.teacherMaterials[level.id] ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-3xl p-6 sm:p-8">
+              <h2 class="font-display text-xl font-bold text-amber-900 mb-2"><i class="fa-solid fa-book-open mr-2"></i>Materi Tambahan dari Guru</h2>
+              <h3 class="font-bold text-slate-900 mb-2">${escapeHtml(state.teacherMaterials[level.id].title || 'Materi tambahan')}</h3>
+              <div class="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">${escapeHtml(state.teacherMaterials[level.id].content || '')}</div>
+            </div>
+          ` : ''}
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <h2 class="font-display text-xl font-bold text-slate-900 mb-1">Latihan Bertahap (Drill & Practice)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mb-5">Kerjakan ketiga tahap latihan berikut dan raih nilai minimal 70 pada masing-masing tahap.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${level.exercises.map((exId, idx) => {
+                const ex = getMergedExercise(exId);
+                const rec = student.exercises[exId];
+                const passed = rec && rec.score >= 70;
+                return `
+                  <div class="rounded-2xl border-2 ${passed ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/50'} p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">Tahap ${idx + 1} (${ex.questions.length} Soal)</span>
+                        ${rec ? `<span class="text-xs font-bold ${passed ? 'text-emerald-600' : 'text-rose-600'}">Skor: ${rec.score}</span>` : ''}
+                      </div>
+                      <h3 class="font-bold text-slate-900 text-sm">${ex.title}</h3>
+                      <p class="text-xs text-slate-500 mt-1">${ex.typeLabel}</p>
+                      ${ex.timeLimit > 0 ? `<span class="inline-flex items-center gap-1 mt-2 px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold"><i class="fa-solid fa-clock"></i> Batas Waktu 2 Menit (02:00)</span>` : ''}
+                    </div>
+                    <button onclick="startExercise('${exId}')" class="w-full py-2.5 px-4 rounded-xl ${passed ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-bold text-xs transition shadow-sm">
+                      ${rec ? 'Kerjakan Ulang' : 'Mulai Latihan'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // E. HALAMAN LATIHAN DRILL & PRACTICE (TIMER 02:00 + UMPAN BALIK LANGSUNG)
+    function renderExercise() {
+      const sess = state.session;
+      if (!sess) return renderStudentDashboard();
+
+      const ex = getMergedExercise(sess.exerciseId);
+      const q = sess.questions[sess.currentIndex];
+      const ansObj = sess.answers[sess.currentIndex];
+      const progressPct = Math.round(((sess.currentIndex + 1) / sess.questions.length) * 100);
+
+      return `
+        <div class="max-w-3xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">${ex.title}</span>
+                  ${q.isCustom ? '<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">Soal Guru</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Soal ${sess.currentIndex + 1} dari ${sess.questions.length} • ${q.category}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                ${sess.timeLimit > 0 ? `
+                  <div class="px-3.5 py-1.5 rounded-xl ${sess.remainingTime < 20 ? 'bg-rose-600 text-white animate-pulse' : 'bg-amber-100 text-amber-800'} font-mono font-extrabold text-sm flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-stopwatch"></i>
+                    <span id="timer-display">${formatCountdownMMSS(sess.remainingTime)}</span>
+                  </div>
+                ` : ''}
+                <button onclick="navigateTo('material-study')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                  Keluar
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: ${progressPct}%"></div>
+              </div>
+              <span class="text-xs font-bold text-slate-700">${sess.currentIndex + 1}/${sess.questions.length}</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+            ${q.visual ? `
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center font-display text-xl sm:text-2xl text-slate-800 tracking-wide">
+                ${q.visual}
+              </div>
+            ` : ''}
+
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">${q.text}</h2>
+
+            ${q.type === 'mcq' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${q.options.map((opt, idx) => {
+                  const letters = ['A', 'B', 'C', 'D'];
+                  let btnStyle = 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/50 text-slate-800';
+                  if (sess.feedbackShown) {
+                    if (opt === q.answer) {
+                      btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-200';
+                    } else if (ansObj && opt === ansObj.userAnswer && !ansObj.isCorrect) {
+                      btnStyle = 'border-rose-500 bg-rose-50 text-rose-900';
+                    } else {
+                      btnStyle = 'border-slate-200 bg-slate-50 text-slate-400 opacity-75';
+                    }
+                  }
+                  return `
+                    <button
+                      ${sess.feedbackShown ? 'disabled' : ''}
+                      onclick="submitExerciseAnswer('${opt.replace(/'/g, "\\'")}')"
+                      class="p-4 rounded-2xl border-2 text-left font-bold text-sm sm:text-base transition flex items-center gap-3 ${btnStyle}">
+                      <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">
+                        ${letters[idx]}
+                      </span>
+                      <span>${opt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="space-y-3">
+                <label class="block text-xs font-bold text-slate-600 uppercase">Ketik Jawabanmu:</label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                  <input
+                    id="exercise-text-input"
+                    type="text"
+                    ${sess.feedbackShown ? 'disabled' : ''}
+                    value="${ansObj ? ansObj.userAnswer : ''}"
+                    onkeydown="if(event.key==='Enter') submitExerciseAnswer()"
+                    placeholder="Masukkan jawaban..."
+                    class="flex-1 rounded-2xl border-2 border-slate-300 px-4 py-3 text-lg font-bold text-slate-900 focus:outline-none focus:border-blue-600 disabled:bg-slate-100"
+                  />
+                  ${!sess.feedbackShown ? `
+                    <button onclick="submitExerciseAnswer()" class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">
+                      Periksa Jawaban
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `}
+
+            ${sess.feedbackShown && ansObj ? `
+              <div class="rounded-2xl p-5 border-2 ${ansObj.isCorrect ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-300'} space-y-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl ${ansObj.isCorrect ? 'bg-emerald-600' : 'bg-rose-600'} text-white flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid ${ansObj.isCorrect ? 'fa-check' : 'fa-xmark'}"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-base ${ansObj.isCorrect ? 'text-emerald-900' : 'text-rose-900'}">
+                      ${ansObj.isCorrect ? 'Hebat! Jawabanmu Benar 🎉' : 'Kurang Tepat! Mari Pelajari Pembahasannya'}
+                    </h3>
+                    ${!ansObj.isCorrect ? `<p class="text-xs font-bold text-rose-700">Jawaban yang benar adalah: <strong>${q.answer}</strong></p>` : ''}
+                  </div>
+                </div>
+
+                <div class="bg-white/90 rounded-xl p-4 border ${ansObj.isCorrect ? 'border-emerald-200' : 'border-rose-200'} text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <span class="font-bold text-slate-900 block mb-1"><i class="fa-solid fa-book-open-reader text-blue-600 mr-1"></i> Pembahasan:</span>
+                  ${q.explanation}
+                </div>
+
+                <div class="flex justify-end pt-1">
+                  <button onclick="nextExerciseQuestion()" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-blue-600 text-white font-bold text-sm transition flex items-center gap-2">
+                    <span>${sess.currentIndex < sess.questions.length - 1 ? 'Soal Berikutnya' : 'Lihat Hasil Latihan'}</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // F. HALAMAN HASIL LATIHAN
+    function renderExerciseResult() {
+      const res = state.lastResult;
+      if (!res) return renderStudentDashboard();
+
+      const ex = getMergedExercise(res.exerciseId);
+      const student = getCurrentStudent();
+      const level = LEVELS.find(l => l.id === ex.levelId);
+      const levelCompleted = isLevelCompleted(student, level.id);
+
+      const idxInLevel = level.exercises.indexOf(ex.id);
+      const nextExId = idxInLevel < level.exercises.length - 1 ? level.exercises[idxInLevel + 1] : null;
+
+      return `
+        <div class="max-w-3xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden text-center">
+            <div class="p-8 ${res.passed ? 'bg-gradient-to-br from-emerald-500 to-teal-600' : 'bg-gradient-to-br from-rose-500 to-orange-600'} text-white">
+              <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm mx-auto flex items-center justify-center text-3xl mb-4">
+                <i class="fa-solid ${res.passed ? 'fa-medal' : 'fa-rotate-right'}"></i>
+              </div>
+              <span class="px-3.5 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">
+                Status: ${res.passed ? 'TUNTAS (KKM ≥ 70)' : 'BELUM TUNTAS (KKM < 70)'}
+              </span>
+              <h1 class="font-display text-3xl sm:text-4xl font-bold mt-3">Nilai Kamu: ${res.score}</h1>
+              <p class="text-sm text-white/90 mt-1">
+                ${res.passed
+                  ? 'Selamat! Kamu berhasil menuntaskan latihan ini dengan sangat baik.'
+                  : 'Jangan menyerah! Pelajari kembali materi dan ulangi latihan untuk mencapai nilai minimal 70.'}
+              </p>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+              <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+                  <span class="text-xs text-slate-500 block">Jawaban Benar</span>
+                  <span class="font-display text-xl font-bold text-emerald-600">${res.correctCount} / ${res.totalQ}</span>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+                  <span class="text-xs text-slate-500 block">Waktu Pengerjaan</span>
+                  <span class="font-display text-xl font-bold text-blue-600">${formatSecondsReadable(res.timeSpent)}</span>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+                  <span class="text-xs text-slate-500 block">Batas Ketuntasan</span>
+                  <span class="font-display text-xl font-bold text-slate-800">70</span>
+                </div>
+              </div>
+
+              ${levelCompleted ? `
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900 font-semibold">
+                  <i class="fa-solid fa-unlock-keyhole text-amber-600 mr-1.5"></i>
+                  <strong>Selamat!</strong> Seluruh latihan pada <strong>${level.title}</strong> telah tuntas. Tahap berikutnya sudah terbuka!
+                </div>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                ${!res.passed ? `
+                  <button onclick="startExercise('${res.exerciseId}')" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Ulangi Latihan</span>
+                  </button>
+                  <button onclick="navigateTo('material-study', { activeLevelId: '${level.id}' })" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+                    Pelajari Ulang Materi
+                  </button>
+                ` : `
+                  ${nextExId ? `
+                    <button onclick="startExercise('${nextExId}')" class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                      <span>Lanjut ke ${getMergedExercise(nextExId).title.split(':')[0]}</span>
+                      <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                  ` : `
+                    <button onclick="navigateTo('material-menu')" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                      <span>Lanjut ke Menu Materi / Evaluasi</span>
+                      <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                  `}
+                  <button onclick="navigateTo('student-dashboard')" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+                    Ke Dashboard Siswa
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // G. EVALUASI AKHIR
+    function renderFinalExam() {
+      const sess = state.session;
+      if (!sess || sess.mode !== 'final') return renderStudentDashboard();
+
+      const q = sess.questions[sess.currentIndex];
+      const currentAns = sess.answers[sess.currentIndex];
+      const answeredCount = Object.keys(sess.answers).length;
+
+      return `
+        <div class="max-w-4xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+          <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Evaluasi Akhir Pembelajaran</span>
+              <h1 class="font-display text-lg sm:text-xl font-bold">Ujian Komprehensif Operasi Perkalian</h1>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 font-mono font-bold text-xs flex items-center gap-1.5">
+                <i class="fa-solid fa-clock"></i>
+                <span id="timer-display">${formatCountdownMMSS(sess.remainingTime)}</span>
+              </div>
+              <span class="text-xs font-bold text-slate-300">Terjawab: ${answeredCount}/${sess.questions.length}</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-center gap-2">
+            ${sess.questions.map((_, idx) => {
+              const isAnswered = !!sess.answers[idx];
+              const isCurrent = idx === sess.currentIndex;
+              return `
+                <button
+                  onclick="handleFinalInputNext(${idx - sess.currentIndex})"
+                  class="w-9 h-9 rounded-xl text-xs font-bold transition ${isCurrent ? 'bg-blue-600 text-white ring-2 ring-blue-300' : isAnswered ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                  ${idx + 1}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">
+                Soal Nomor ${sess.currentIndex + 1} dari ${sess.questions.length}
+              </span>
+              <span class="text-xs text-slate-400 italic">Mode Ujian (Tanpa umpan balik langsung)</span>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">${q.text}</h2>
+
+            ${q.type === 'mcq' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${q.options.map((opt, idx) => {
+                  const selected = currentAns && currentAns.userAnswer === opt;
+                  const letters = ['A', 'B', 'C', 'D'];
+                  return `
+                    <button
+                      onclick="selectFinalAnswer('${opt.replace(/'/g, "\\'")}')"
+                      class="p-4 rounded-2xl border-2 text-left font-bold text-sm transition flex items-center gap-3 ${selected ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-200 hover:border-blue-300 text-slate-800'}">
+                      <span class="w-8 h-8 rounded-xl ${selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'} flex items-center justify-center text-xs font-extrabold shrink-0">
+                        ${letters[idx]}
+                      </span>
+                      <span>${opt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Jawaban Isian Singkat:</label>
+                <input
+                  id="final-text-input"
+                  type="text"
+                  value="${currentAns ? currentAns.userAnswer : ''}"
+                  placeholder="Ketik jawabanmu..."
+                  class="w-full sm:max-w-md rounded-2xl border-2 border-slate-300 px-4 py-3 text-lg font-bold focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            `}
+
+            <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+              <button
+                ${sess.currentIndex === 0 ? 'disabled' : ''}
+                onclick="handleFinalInputNext(-1)"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-xs sm:text-sm transition">
+                <i class="fa-solid fa-chevron-left mr-1"></i> Sebelumnya
+              </button>
+
+              ${sess.currentIndex < sess.questions.length - 1 ? `
+                <button
+                  onclick="handleFinalInputNext(1)"
+                  class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition">
+                  Berikutnya <i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+              ` : `
+                <button
+                  onclick="finishFinalExamSession()"
+                  class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>Selesai & Kumpulkan Evaluasi</span>
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // H. HASIL EVALUASI AKHIR
+    function renderFinalResult() {
+      const res = state.lastResult;
+      if (!res || res.type !== 'final') return renderStudentDashboard();
+
+      let predicate = 'Perlu Bimbingan';
+      let predicateColor = 'text-rose-600 bg-rose-50 border-rose-200';
+      if (res.score >= 90) {
+        predicate = 'Sangat Baik (Istimewa)';
+        predicateColor = 'text-emerald-700 bg-emerald-50 border-emerald-200';
+      } else if (res.score >= 80) {
+        predicate = 'Baik (Tuntas)';
+        predicateColor = 'text-blue-700 bg-blue-50 border-blue-200';
+      } else if (res.score >= 70) {
+        predicate = 'Cukup (Tuntas)';
+        predicateColor = 'text-amber-700 bg-amber-50 border-amber-200';
+      }
+
+      return `
+        <div class="max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 p-8 text-white text-center">
+              <span class="px-3.5 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">Laporan Hasil Evaluasi Akhir</span>
+              <h1 class="font-display text-4xl sm:text-5xl font-bold mt-3">Skor Akhir: ${res.score}</h1>
+              <div class="inline-block mt-3 px-4 py-1.5 rounded-xl bg-white text-slate-900 font-bold text-sm shadow">
+                Tingkat Pencapaian: ${predicate}
+              </div>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <span class="text-xs text-slate-500">Jawaban Benar</span>
+                  <p class="font-display text-2xl font-bold text-emerald-600 mt-1">${res.correctCount} / ${res.totalQ}</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <span class="text-xs text-slate-500">Durasi Ujian</span>
+                  <p class="font-display text-2xl font-bold text-blue-600 mt-1">${formatSecondsReadable(res.timeSpent)}</p>
+                </div>
+                <div class="p-4 rounded-2xl border ${predicateColor}">
+                  <span class="text-xs opacity-80">Status Kelulusan</span>
+                  <p class="font-display text-2xl font-bold mt-1">${res.passed ? 'LULUS' : 'BELUM LULUS'}</p>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="font-display text-lg font-bold text-slate-900 mb-3">Rincian Pembahasan Evaluasi</h3>
+                <div class="space-y-3">
+                  ${res.questions.map((q, idx) => {
+                    const ans = res.answers[idx];
+                    const isRight = ans && ans.isCorrect;
+                    return `
+                      <div class="p-4 rounded-2xl border ${isRight ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'} text-xs sm:text-sm">
+                        <div class="flex items-start justify-between gap-2">
+                          <p class="font-bold text-slate-900">${idx + 1}. ${q.text}</p>
+                          <span class="px-2 py-0.5 rounded font-bold text-[11px] shrink-0 ${isRight ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            ${isRight ? 'Benar' : 'Salah'}
+                          </span>
+                        </div>
+                        <p class="mt-1.5 text-slate-600">
+                          Jawabanmu: <strong class="${isRight ? 'text-emerald-700' : 'text-rose-700'}">${ans ? ans.userAnswer : 'Tidak dijawab'}</strong>
+                          ${!isRight ? ` • Kunci Jawaban: <strong class="text-emerald-700">${q.answer}</strong>` : ''}
+                        </p>
+                        <p class="mt-1 text-slate-500 text-xs">${q.explanation}</p>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button onclick="navigateTo('student-dashboard')" class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition">
+                  Kembali ke Dashboard Siswa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ANTARMUKA GURU (TEACHER MONITORING DASHBOARD + LOG JAWABAN SALAH + TAMBAH SOAL)
+    // =========================================================================
+    function handleSaveTeacherMaterial(event) {
+      event.preventDefault();
+      const levelId = document.getElementById('tm-level').value;
+      const title = document.getElementById('tm-title').value.trim();
+      const content = document.getElementById('tm-content').value.trim();
+      if (!title || !content) {
+        showToast('Judul dan isi materi harus diisi.', 'warning');
+        return;
+      }
+      const updated = { ...state.teacherMaterials, [levelId]: { title, content, updatedAt: new Date().toISOString() } };
+      saveTeacherMaterials(updated);
+      showToast('Materi berhasil disimpan dan akan tampil pada halaman materi siswa.', 'success');
+      render();
+    }
+
+    function deleteTeacherMaterial(levelId) {
+      const updated = { ...state.teacherMaterials };
+      delete updated[levelId];
+      saveTeacherMaterials(updated);
+      showToast('Materi tambahan berhasil dihapus.', 'info');
+      render();
+    }
+
+    function filterTeacherStudents(query) {
+      state.studentSearchQuery = query;
+      const target = document.getElementById('teacher-student-search-results');
+      if (!target) return;
+      const q = query.trim().toLowerCase();
+      const matches = state.students.filter(st => !q || st.name.toLowerCase().includes(q));
+      target.innerHTML = matches.length ? matches.map(st => {
+        const sum = getStudentSummary(st);
+        return `<div class="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-slate-100 last:border-0"><div><p class="font-bold text-sm text-slate-800">${escapeHtml(st.name)}</p><p class="text-xs text-slate-500">${escapeHtml(st.className)}</p></div><p class="text-xs font-bold text-indigo-700">Rata-rata: ${sum.avgScore} • ${sum.attemptedCount} latihan</p></div>`;
+      }).join('') : '<p class="p-3 text-sm text-slate-500">Tidak ada siswa yang cocok.</p>';
+    }
+
+    function exportStudentResultsByClass() {
+      const classValue = document.getElementById('export-class-select')?.value || 'all';
+      const list = state.students.filter(st => classValue === 'all' || st.className === classValue);
+      if (!list.length) {
+        showToast('Belum ada data siswa untuk kelas yang dipilih.', 'warning');
+        return;
+      }
+      const exerciseIds = ['1.1','1.2','1.3','2.1','2.2','2.3','3.1','3.2','3.3'];
+      const header = ['Nama Siswa','Kelas', ...exerciseIds.map(id => `Latihan ${id}`), 'Evaluasi Akhir','Rata-rata Latihan','Total Waktu (detik)'];
+      const rows = list.map(st => {
+        const summary = getStudentSummary(st);
+        return [st.name, st.className, ...exerciseIds.map(id => st.exercises?.[id]?.score ?? ''), st.finalExam?.score ?? '', summary.avgScore, summary.totalTime];
+      });
+      const csv = [header, ...rows].map(row => row.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hasil_tes_${classValue === 'all' ? 'semua_kelas' : classValue.replace(/[^a-z0-9_-]/gi,'_')}.csv`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      showToast(`Hasil ${list.length} siswa berhasil diunduh.`, 'success');
+    }
+
+    function renderTeacherDashboard() {
+      if (!state.teacherAuthenticated) {
+        return renderCover();
+      }
+
+      // Ambil seluruh data siswa dari database bersama dan perbarui otomatis
+      // setiap 10 detik, sehingga guru tidak terbatas pada perangkatnya sendiri.
+      startTeacherAutoSync();
+      const students = state.students;
+      const allExIds = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3'];
+
+      let classTotalScore = 0;
+      let classScoreCount = 0;
+      let masteredStudentsCount = 0;
+      let totalTimeAll = 0;
+      let totalAttemptsAll = 0;
+
+      const distribution = {
+        sangatBaik: 0,
+        baik: 0,
+        cukup: 0,
+        perluBimbingan: 0
+      };
+
+      const studentMetrics = students.map(st => {
+        const sum = getStudentSummary(st);
+        const dasarOk = isLevelCompleted(st, 'dasar');
+        const menengahOk = isLevelCompleted(st, 'menengah');
+        const lanjutanOk = isLevelCompleted(st, 'lanjutan');
+        const evalScore = st.finalExam ? st.finalExam.score : null;
+        const repScore = evalScore !== null ? Math.round((sum.avgScore + evalScore) / 2) : sum.avgScore;
+
+        if (sum.attemptedCount > 0) {
+          classTotalScore += repScore;
+          classScoreCount++;
+        }
+        if (dasarOk && menengahOk && lanjutanOk) masteredStudentsCount++;
+
+        totalTimeAll += sum.totalTime;
+        totalAttemptsAll += sum.attemptedCount;
+
+        if (repScore >= 90) distribution.sangatBaik++;
+        else if (repScore >= 80) distribution.baik++;
+        else if (repScore >= 70) distribution.cukup++;
+        else distribution.perluBimbingan++;
+
+        return { student: st, summary: sum, dasarOk, menengahOk, lanjutanOk, evalScore, repScore };
+      });
+
+      const classAvg = classScoreCount > 0 ? Math.round(classTotalScore / classScoreCount) : 0;
+      const masteryPct = students.length > 0 ? Math.round((masteredStudentsCount / students.length) * 100) : 0;
+      const avgTimePerExercise = totalAttemptsAll > 0 ? Math.round(totalTimeAll / totalAttemptsAll) : 0;
+
+      // Agregasi Analisis Kesalahan
+      const mistakeMap = {};
+      const levelMistakeCount = { dasar: 0, menengah: 0, lanjutan: 0 };
+
+      students.forEach(st => {
+        (st.mistakesLog || []).forEach(m => {
+          const key = `${m.levelId}::${m.category}`;
+          if (!mistakeMap[key]) mistakeMap[key] = { levelId: m.levelId, category: m.category, count: 0 };
+          mistakeMap[key].count += m.count;
+          if (levelMistakeCount[m.levelId] !== undefined) levelMistakeCount[m.levelId] += m.count;
+        });
+      });
+
+      const sortedMistakes = Object.values(mistakeMap).sort((a, b) => b.count - a.count);
+      const maxMistakeCount = sortedMistakes.length > 0 ? sortedMistakes[0].count : 1;
+
+      let hardestLevelId = 'menengah';
+      let maxLvlErr = -1;
+      Object.entries(levelMistakeCount).forEach(([lvl, cnt]) => {
+        if (cnt > maxLvlErr) {
+          maxLvlErr = cnt;
+          hardestLevelId = lvl;
+        }
+      });
+      const hardestLevelObj = LEVELS.find(l => l.id === hardestLevelId) || LEVELS[1];
+      const studentsNeedGuidance = studentMetrics.filter(m => m.repScore < 75 || !m.dasarOk || !m.menengahOk);
+
+      // Gabungkan semua log jawaban salah dari seluruh siswa untuk tab "Rincian Jawaban Salah Siswa"
+      const allWrongLogs = [];
+      students.forEach(st => {
+        (st.wrongAnswers || []).forEach(wa => {
+          allWrongLogs.push({
+            ...wa,
+            studentId: st.id,
+            studentName: st.name,
+            studentClass: st.className
+          });
+        });
+      });
+
+      const filteredWrongLogs = allWrongLogs.filter(item => {
+        const matchStudent = state.wrongFilterStudent === 'all' || item.studentId === state.wrongFilterStudent;
+        const matchLevel = state.wrongFilterLevel === 'all' || item.levelId === state.wrongFilterLevel;
+        return matchStudent && matchLevel;
+      });
+
+      return `
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          
+          <!-- Header Teacher Dashboard -->
+          <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-indigo-200 text-xs font-bold mb-2">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>TEACHER MONITORING & QUESTION MANAGEMENT</span>
+              </div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold">Dashboard Monitoring Guru</h1>
+              <p class="text-indigo-200 text-xs sm:text-sm mt-1">
+                Pantau perkembangan siswa, periksa rincian jawaban salah tiap siswa, dan kelola penambahan soal manual.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="fetchStudentsFromServer(true)" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-900 text-xs font-bold shadow transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate"></i><span>Perbarui Data Siswa</span>
+              </button>
+              <button onclick="openChangePinModal()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold shadow transition flex items-center gap-1.5">
+                <i class="fa-solid fa-key"></i>
+                <span>Ganti PIN Guru</span>
+              </button>
+              <button onclick="resetAllDemoData()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate"></i>
+                <span>Reset Data Simulasi</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pencarian siswa dan unduh hasil berdasarkan kelas -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h2 class="font-bold text-slate-900 mb-2"><i class="fa-solid fa-magnifying-glass text-indigo-600 mr-2"></i>Cari Nama Siswa</h2>
+              <input type="search" oninput="filterTeacherStudents(this.value)" placeholder="Ketik nama siswa yang ingin dicari..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div id="teacher-student-search-results" class="mt-3 max-h-52 overflow-y-auto divide-y divide-slate-100">
+                ${students.length ? students.map(st => `<div class="flex items-center justify-between gap-2 py-2"><div><p class="font-bold text-sm">${escapeHtml(st.name)}</p><p class="text-xs text-slate-500">${escapeHtml(st.className)}</p></div><span class="text-xs text-slate-500">${getStudentSummary(st).attemptedCount} latihan</span></div>`).join('') : '<p class="text-sm text-slate-500 py-2">Belum ada siswa yang terdaftar.</p>'}
+              </div>
+            </section>
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h2 class="font-bold text-slate-900 mb-2"><i class="fa-solid fa-file-csv text-emerald-600 mr-2"></i>Unduh Hasil Tes Siswa</h2>
+              <p class="text-xs text-slate-500 mb-3">Pilih kelas untuk mengunduh rekap nilai latihan dan evaluasi dalam format CSV (dapat dibuka di Excel).</p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <select id="export-class-select" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                  <option value="all">Semua Kelas</option>
+                  ${[...new Set(students.map(st => st.className))].sort().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+                </select>
+                <button onclick="exportStudentResultsByClass()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"><i class="fa-solid fa-download mr-1"></i>Unduh CSV</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Rekapitulasi Hasil Kelas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Rata-Rata Nilai Kelas</span>
+                <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-graduation-cap"></i></span>
+              </div>
+              <p class="font-display text-3xl font-bold text-slate-900">${classAvg}</p>
+              <p class="text-xs text-slate-500 mt-1">Dari ${students.length} siswa terdaftar</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Persentase Ketuntasan</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></span>
+              </div>
+              <p class="font-display text-3xl font-bold text-emerald-600">${masteryPct}%</p>
+              <p class="text-xs text-slate-500 mt-1">${masteredStudentsCount} dari ${students.length} siswa tuntas 3 level</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Total Log Jawaban Salah</span>
+                <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-clipboard-question"></i></span>
+              </div>
+              <p class="font-display text-3xl font-bold text-rose-600">${allWrongLogs.length}</p>
+              <p class="text-xs text-slate-500 mt-1">Butir jawaban keliru terekam</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Soal Manual Guru</span>
+                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-file-circle-plus"></i></span>
+              </div>
+              <p class="font-display text-3xl font-bold text-indigo-600">${state.customQuestions.length}</p>
+              <p class="text-xs text-slate-500 mt-1">Soal tambahan aktif di latihan</p>
+            </div>
+          </div>
+
+          <!-- Navigasi Tab Fitur Monitoring Guru (6 Tab Lengkap) -->
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'overview' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'overview' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
+              <i class="fa-solid fa-bars-progress mr-1.5"></i>Progres & Waktu Siswa
+            </button>
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'scores' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'scores' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
+              <i class="fa-solid fa-table-list mr-1.5"></i>Hasil Latihan (1.1 - 3.3)
+            </button>
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'wrong-details' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'wrong-details' ? 'bg-rose-600 text-white shadow-sm' : 'bg-white text-rose-700 hover:bg-rose-50 border border-rose-200'}">
+              <i class="fa-solid fa-circle-xmark mr-1.5"></i>Rincian Jawaban Salah Siswa (${allWrongLogs.length})
+            </button>
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'manage-questions' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'manage-questions' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-200'}">
+              <i class="fa-solid fa-plus-circle mr-1.5"></i>Kelola & Tambah Soal Manual
+            </button>
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'materials' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'materials' ? 'bg-amber-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
+              <i class="fa-solid fa-book-open mr-1.5"></i>Kelola Materi
+            </button>
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'mistakes' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'mistakes' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
+              <i class="fa-solid fa-chart-bar mr-1.5"></i>Analisis Kesalahan
+            </button>
+            <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'recommendations' })" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.teacherTab === 'recommendations' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
+              <i class="fa-solid fa-lightbulb mr-1.5"></i>Rekomendasi
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- TAB 1: PROGRES & WAKTU PENGERJAAN SISWA                         -->
+          <!-- =============================================================== -->
+          ${state.teacherTab === 'overview' ? `
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-display text-lg font-bold text-slate-900">Progres Ketuntasan Materi & Kecepatan Pengerjaan</h2>
+                  <p class="text-xs text-slate-500">Rata-rata kecepatan per paket latihan kelas: <strong>${formatSecondsReadable(avgTimePerExercise)}</strong></p>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-3.5 px-4">Nama Siswa</th>
+                      <th class="py-3.5 px-3 text-center">Materi Dasar</th>
+                      <th class="py-3.5 px-3 text-center">Materi Menengah</th>
+                      <th class="py-3.5 px-3 text-center">Materi Lanjutan</th>
+                      <th class="py-3.5 px-3 text-center">Evaluasi Akhir</th>
+                      <th class="py-3.5 px-3 text-center">Waktu Total</th>
+                      <th class="py-3.5 px-4 text-right">Progres</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    ${studentMetrics.map(m => `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="py-3.5 px-4 font-bold text-slate-900">
+                          ${m.student.name}
+                          <span class="block text-[11px] font-normal text-slate-400">${m.student.className}</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                          ${m.dasarOk ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Tuntas</span>' : '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">Proses</span>'}
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                          ${m.menengahOk ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Tuntas</span>' : m.dasarOk ? '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">Proses</span>' : '<span class="text-xs text-slate-400">Terkunci</span>'}
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                          ${m.lanjutanOk ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Tuntas</span>' : m.menengahOk ? '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">Proses</span>' : '<span class="text-xs text-slate-400">Terkunci</span>'}
+                        </td>
+                        <td class="py-3.5 px-3 text-center font-bold">
+                          ${m.evalScore !== null
+                            ? `<span class="px-2.5 py-1 rounded-lg ${m.evalScore >= 70 ? 'bg-indigo-100 text-indigo-700' : 'bg-rose-100 text-rose-700'}">${m.evalScore}</span>`
+                            : '<span class="text-xs text-slate-400 font-normal">Belum</span>'}
+                        </td>
+                        <td class="py-3.5 px-3 text-center text-xs font-bold text-slate-600">
+                          ${formatSecondsReadable(m.summary.totalTime)}
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                          <div class="inline-flex items-center gap-2">
+                            <div class="w-16 h-2 bg-slate-100 rounded-full overflow-hidden">
+                              <div class="h-full bg-indigo-600 rounded-full" style="width: ${m.summary.progressPct}%"></div>
+                            </div>
+                            <span class="text-xs font-bold text-slate-700 w-8">${m.summary.progressPct}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          <!-- =============================================================== -->
+          <!-- TAB 2: MATRIKS SKOR RINCI PER LATIHAN                           -->
+          <!-- =============================================================== -->
+          ` : state.teacherTab === 'scores' ? `
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-6 border-b border-slate-100">
+                <h2 class="font-display text-lg font-bold text-slate-900">Matriks Skor Rinci Setiap Tahap Latihan</h2>
+                <p class="text-xs text-slate-500">Hijau menandakan nilai tuntas (≥ 70), merah menandakan belum tuntas (< 70).</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-center border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                      <th class="py-3 px-4 text-left">Nama Siswa</th>
+                      ${allExIds.map(id => `<th class="py-3 px-2">Lat ${id}</th>`).join('')}
+                      <th class="py-3 px-3 bg-indigo-50 text-indigo-800">Rata2</th>
+                      <th class="py-3 px-3 bg-purple-50 text-purple-800">Eval Akhir</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${studentMetrics.map(m => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-left font-bold text-slate-900 whitespace-nowrap">${m.student.name}</td>
+                        ${allExIds.map(id => {
+                          const rec = m.student.exercises[id];
+                          if (!rec) return '<td class="py-3 px-2 text-slate-300">-</td>';
+                          const ok = rec.score >= 70;
+                          return `
+                            <td class="py-3 px-2">
+                              <span class="inline-block px-2 py-0.5 rounded font-bold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                ${rec.score}
+                              </span>
+                            </td>
+                          `;
+                        }).join('')}
+                        <td class="py-3 px-3 font-extrabold text-indigo-700 bg-indigo-50/40">${m.summary.avgScore}</td>
+                        <td class="py-3 px-3 font-extrabold text-purple-700 bg-purple-50/40">${m.evalScore !== null ? m.evalScore : '-'}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          <!-- =============================================================== -->
+          <!-- TAB 3: RINCIAN JAWABAN SALAH SETIAP SISWA (REVISI #3)           -->
+          <!-- =============================================================== -->
+          ` : state.teacherTab === 'wrong-details' ? `
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 class="font-display text-lg font-bold text-slate-900">Rincian Jawaban Salah Setiap Siswa</h2>
+                  <p class="text-xs text-slate-500">Periksa secara spesifik soal mana yang dijawab keliru oleh masing-masing siswa beserta input jawaban mereka.</p>
+                </div>
+
+                <!-- Filter Per Siswa & Per Tingkat Materi -->
+                <div class="flex flex-wrap gap-2">
+                  <select onchange="navigateTo('teacher-dashboard', { wrongFilterStudent: this.value })" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-600">
+                    <option value="all" ${state.wrongFilterStudent === 'all' ? 'selected' : ''}>Semua Siswa (${students.length})</option>
+                    ${students.map(st => `
+                      <option value="${st.id}" ${state.wrongFilterStudent === st.id ? 'selected' : ''}>
+                        ${st.name} (${(st.wrongAnswers || []).length} salah)
+                      </option>
+                    `).join('')}
+                  </select>
+
+                  <select onchange="navigateTo('teacher-dashboard', { wrongFilterLevel: this.value })" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-600">
+                    <option value="all" ${state.wrongFilterLevel === 'all' ? 'selected' : ''}>Semua Tingkat Materi</option>
+                    <option value="dasar" ${state.wrongFilterLevel === 'dasar' ? 'selected' : ''}>Materi Dasar</option>
+                    <option value="menengah" ${state.wrongFilterLevel === 'menengah' ? 'selected' : ''}>Materi Menengah</option>
+                    <option value="lanjutan" ${state.wrongFilterLevel === 'lanjutan' ? 'selected' : ''}>Materi Lanjutan & Evaluasi</option>
+                  </select>
+                </div>
+              </div>
+
+              ${filteredWrongLogs.length === 0 ? `
+                <div class="p-10 text-center bg-slate-50 rounded-2xl border border-slate-200">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-xl mb-2">
+                    <i class="fa-solid fa-check-double"></i>
+                  </div>
+                  <p class="font-bold text-slate-800 text-sm">Tidak ada catatan jawaban salah untuk filter yang dipilih.</p>
+                  <p class="text-xs text-slate-500 mt-1">Siswa pada filter ini belum melakukan kesalahan atau menjawab semua soal dengan benar.</p>
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${filteredWrongLogs.map(item => `
+                    <div class="rounded-2xl border border-rose-200 bg-rose-50/30 p-5 flex flex-col justify-between gap-3">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                          <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                              <i class="fa-solid fa-user"></i>
+                            </span>
+                            <div>
+                              <h3 class="font-bold text-slate-900 text-xs sm:text-sm leading-tight">${item.studentName}</h3>
+                              <span class="text-[11px] font-semibold text-indigo-600">${item.exerciseTitle}</span>
+                            </div>
+                          </div>
+                          <span class="text-[10px] font-semibold text-slate-400 shrink-0">${item.timestamp || ''}</span>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-3 border border-slate-200 text-xs text-slate-800 font-semibold mt-2">
+                          "${item.questionText}"
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                          <div class="p-2.5 rounded-xl bg-rose-100/80 border border-rose-200">
+                            <span class="text-[10px] font-bold uppercase text-rose-700 block">Jawaban Siswa (Salah):</span>
+                            <span class="font-extrabold text-rose-900 text-sm">${item.studentAnswer}</span>
+                          </div>
+                          <div class="p-2.5 rounded-xl bg-emerald-100/80 border border-emerald-200">
+                            <span class="text-[10px] font-bold uppercase text-emerald-700 block">Kunci Jawaban Benar:</span>
+                            <span class="font-extrabold text-emerald-900 text-sm">${item.correctAnswer}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="text-[11px] text-slate-600 bg-white/80 p-2.5 rounded-xl border border-slate-100">
+                        <strong class="text-slate-800">Pembahasan:</strong> ${item.explanation}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+          <!-- =============================================================== -->
+          <!-- TAB 4: KELOLA & TAMBAH SOAL MANUAL OLEH GURU (REVISI #4)         -->
+          <!-- =============================================================== -->
+          ` : state.teacherTab === 'manage-questions' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Form Tambah Soal Manual -->
+              <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-plus"></i>
+                  </div>
+                  <div>
+                    <h2 class="font-display text-lg font-bold text-slate-900">Tambah Soal Baru Secara Manual</h2>
+                    <p class="text-xs text-slate-500">Soal yang ditambahkan otomatis muncul pada latihan siswa.</p>
+                  </div>
+                </div>
+
+                <form onsubmit="handleAddCustomQuestion(event)" class="space-y-4 text-xs sm:text-sm">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Target Latihan / Evaluasi:</label>
+                      <select id="cq-target" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+                        <optgroup label="Materi Dasar">
+                          <option value="1.1">Latihan 1.1 (Konsep Dasar PG)</option>
+                          <option value="1.2">Latihan 1.2 (PG & Isian)</option>
+                          <option value="1.3">Latihan 1.3 (Timer 2 Menit)</option>
+                        </optgroup>
+                        <optgroup label="Materi Menengah">
+                          <option value="2.1">Latihan 2.1 (Sifat Perkalian)</option>
+                          <option value="2.2">Latihan 2.2 (Isian Kompleks)</option>
+                          <option value="2.3">Latihan 2.3 (Timer 2 Menit)</option>
+                        </optgroup>
+                        <optgroup label="Materi Lanjutan">
+                          <option value="3.1">Latihan 3.1 (Soal Cerita PG)</option>
+                          <option value="3.2">Latihan 3.2 (Soal Cerita Isian)</option>
+                          <option value="3.3">Latihan 3.3 (Timer 2 Menit)</option>
+                        </optgroup>
+                        <optgroup label="Evaluasi Akhir">
+                          <option value="final">Evaluasi Akhir Pembelajaran</option>
+                        </optgroup>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Soal:</label>
+                      <select id="cq-type" onchange="navigateTo('teacher-dashboard', { customFormType: this.value })" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+                        <option value="mcq" ${state.customFormType === 'mcq' ? 'selected' : ''}>Pilihan Ganda (A, B, C, D)</option>
+                        <option value="input" ${state.customFormType === 'input' ? 'selected' : ''}>Isian Singkat / Soal Cerita</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Indikator / Kategori Kompetensi:</label>
+                    <input id="cq-category" type="text" placeholder="Contoh: Perkalian Dua Angka / Soal Cerita Sehari-hari" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-600" />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Teks Pertanyaan / Soal Cerita:</label>
+                    <textarea id="cq-text" rows="3" placeholder="Tuliskan pertanyaan soal perkalian di sini..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:border-emerald-600"></textarea>
+                  </div>
+
+                  ${state.customFormType === 'mcq' ? `
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                      <span class="text-xs font-bold text-slate-700 block">Pilihan Jawaban (A, B, C, D):</span>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input id="cq-opt-a" type="text" placeholder="Opsi A" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+                        <input id="cq-opt-b" type="text" placeholder="Opsi B" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+                        <input id="cq-opt-c" type="text" placeholder="Opsi C" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+                        <input id="cq-opt-d" type="text" placeholder="Opsi D" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-emerald-700 mb-1">Pilih Kunci Jawaban Benar:</label>
+                        <select id="cq-correct-option" class="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900">
+                          <option value="A">Opsi A</option>
+                          <option value="B">Opsi B</option>
+                          <option value="C">Opsi C</option>
+                          <option value="D">Opsi D</option>
+                        </select>
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                      <label class="block text-xs font-bold text-emerald-700 mb-1">Kunci Jawaban Benar (Angka / Teks Singkat):</label>
+                      <input id="cq-short-answer" type="text" placeholder="Contoh: 72" class="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900" />
+                    </div>
+                  `}
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pembahasan Jawaban (Muncul otomatis jika siswa salah):</label>
+                    <textarea id="cq-explanation" rows="2" placeholder="Jelaskan langkah penyelesaian soal..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-600"></textarea>
+                  </div>
+
+                  <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Simpan Soal ke Bank Soal Latihan</span>
+                  </button>
+                </form>
+              </div>
+
+              <!-- Daftar Soal Tambahan Guru -->
+              <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-4">
+                    <div>
+                      <h2 class="font-display text-lg font-bold text-slate-900">Daftar Soal Tambahan Guru (${state.customQuestions.length})</h2>
+                      <p class="text-xs text-slate-500">Soal di bawah ini aktif dan digabungkan ke paket soal siswa.</p>
+                    </div>
+                  </div>
+
+                  ${state.customQuestions.length === 0 ? `
+                    <div class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-500">
+                      <i class="fa-solid fa-folder-open text-2xl mb-2 text-slate-400"></i>
+                      <p class="text-sm font-bold text-slate-700">Belum ada soal manual yang ditambahkan</p>
+                      <p class="text-xs mt-1">Gunakan formulir di samping untuk menambahkan soal baru ke latihan manapun.</p>
+                    </div>
+                  ` : `
+                    <div class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                      ${state.customQuestions.map(cq => `
+                        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                          <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold">
+                                ${cq.targetId === 'final' ? 'Evaluasi Akhir' : `Latihan ${cq.targetId}`}
+                              </span>
+                              <span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700 text-[10px] font-bold">
+                                ${cq.type === 'mcq' ? 'Pilihan Ganda' : 'Isian Singkat'}
+                              </span>
+                            </div>
+                            <button onclick="deleteCustomQuestion('${cq.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold transition" title="Hapus Soal">
+                              <i class="fa-solid fa-trash"></i>
+                            </button>
+                          </div>
+
+                          <p class="text-xs sm:text-sm font-bold text-slate-900">${cq.text}</p>
+
+                          ${cq.type === 'mcq' ? `
+                            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                              ${cq.options.map((o, i) => `
+                                <span class="px-2 py-1 rounded ${o === cq.answer ? 'bg-emerald-100 text-emerald-800 font-bold' : 'bg-white text-slate-600'}">
+                                  ${['A','B','C','D'][i]}. ${o}
+                                </span>
+                              `).join('')}
+                            </div>
+                          ` : `
+                            <p class="text-xs text-emerald-700 font-bold">Kunci Jawaban: ${cq.answer}</p>
+                          `}
+
+                          <p class="text-[11px] text-slate-500"><strong>Pembahasan:</strong> ${cq.explanation}</p>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+
+          <!-- =============================================================== -->
+          <!-- TAB 5: ANALISIS POLA KESALAHAN KELAS                            -->
+          <!-- =============================================================== -->
+          ` : state.teacherTab === 'materials' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="font-display text-lg font-bold text-slate-900 mb-1">Tambah atau Perbarui Materi</h2>
+                <p class="text-xs text-slate-500 mb-4">Materi yang disimpan akan ditampilkan pada halaman materi siswa sesuai tingkat yang dipilih.</p>
+                <form onsubmit="handleSaveTeacherMaterial(event)" class="space-y-4">
+                  <div><label class="block text-xs font-bold mb-1">Tingkat Materi</label><select id="tm-level" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option value="dasar">Materi Dasar</option><option value="menengah">Materi Menengah</option><option value="lanjutan">Materi Lanjutan</option></select></div>
+                  <div><label class="block text-xs font-bold mb-1">Judul Materi</label><input id="tm-title" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Masukkan judul materi" /></div>
+                  <div><label class="block text-xs font-bold mb-1">Isi Materi / Penjelasan</label><textarea id="tm-content" required rows="9" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Tuliskan penjelasan, contoh, atau ringkasan materi..."></textarea></div>
+                  <button type="submit" class="w-full rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm py-3"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan Materi</button>
+                </form>
+              </section>
+              <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="font-display text-lg font-bold text-slate-900 mb-3">Materi yang Tersimpan</h2>
+                ${Object.keys(state.teacherMaterials).length ? Object.entries(state.teacherMaterials).map(([levelId, item]) => `<div class="border border-slate-200 rounded-2xl p-4 mb-3"><div class="flex items-start justify-between gap-3"><div><p class="text-xs font-bold text-amber-700 uppercase">${levelId}</p><h3 class="font-bold text-slate-900">${escapeHtml(item.title)}</h3><p class="text-xs text-slate-500 mt-1 whitespace-pre-wrap">${escapeHtml((item.content || '').slice(0,220))}${(item.content || '').length > 220 ? '…' : ''}</p></div><button onclick="deleteTeacherMaterial('${levelId}')" class="text-rose-600 hover:bg-rose-50 rounded-lg px-2 py-1 text-xs font-bold">Hapus</button></div></div>`).join('') : '<p class="text-sm text-slate-500">Belum ada materi tambahan dari guru.</p>'}
+              </section>
+            </div>
+          ` : state.teacherTab === 'mistakes' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="font-display text-lg font-bold text-slate-900 mb-1">Pola Kesalahan yang Paling Sering Terjadi</h2>
+                <p class="text-xs text-slate-500 mb-5">Berdasarkan frekuensi jawaban salah siswa pada tiap indikator kompetensi perkalian.</p>
+
+                ${sortedMistakes.length === 0 ? `
+                  <div class="p-8 text-center text-slate-500 text-sm bg-slate-50 rounded-2xl">
+                    Belum ada data kesalahan yang tercatat.
+                  </div>
+                ` : `
+                  <div class="space-y-4">
+                    ${sortedMistakes.map(item => {
+                      const pct = Math.round((item.count / maxMistakeCount) * 100);
+                      const lvlObj = LEVELS.find(l => l.id === item.levelId);
+                      return `
+                        <div>
+                          <div class="flex items-center justify-between text-xs font-bold mb-1">
+                            <div>
+                              <span class="text-slate-900">${item.category}</span>
+                              <span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${lvlObj ? lvlObj.title : item.levelId}</span>
+                            </div>
+                            <span class="text-rose-600">${item.count} kali salah</span>
+                          </div>
+                          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-amber-500 to-rose-500 rounded-full" style="width: ${pct}%"></div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+
+              <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <h2 class="font-display text-lg font-bold text-slate-900">Ringkasan Kesulitan Per Tingkat Materi</h2>
+                <p class="text-xs text-slate-500">Materi tersulit saat ini: <strong class="text-rose-600">${hardestLevelObj.title}</strong></p>
+                ${LEVELS.map(lvl => {
+                  const errCnt = levelMistakeCount[lvl.id] || 0;
+                  return `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+                      <div>
+                        <span class="text-xs font-bold text-indigo-600">${lvl.badge}</span>
+                        <h3 class="font-bold text-slate-900 text-sm">${lvl.title}</h3>
+                        <p class="text-xs text-slate-500">${lvl.subtitle}</p>
+                      </div>
+                      <div class="text-right">
+                        <span class="font-display text-2xl font-bold ${errCnt >= 4 ? 'text-rose-600' : 'text-slate-800'}">${errCnt}</span>
+                        <span class="block text-[10px] text-slate-500">kesalahan</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+          <!-- =============================================================== -->
+          <!-- TAB 6: REKOMENDASI PEMBELAJARAN OTOMATIS                        -->
+          <!-- =============================================================== -->
+          ` : `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <i class="fa-solid fa-book-medical text-lg"></i>
+                  </div>
+                  <div>
+                    <h2 class="font-display text-lg font-bold text-slate-900">Kebutuhan Penguatan Materi Kelas</h2>
+                    <p class="text-xs text-slate-500">Rekomendasi intervensi pedagogis berdasarkan analisis kesalahan.</p>
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  ${sortedMistakes.slice(0, 3).map((m, i) => `
+                    <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+                      <span class="text-[11px] font-bold uppercase text-amber-800">Prioritas Penguatan #${i + 1}</span>
+                      <h3 class="font-bold text-slate-900 text-sm mt-0.5">${m.category}</h3>
+                      <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Terdeteksi <strong>${m.count} kesalahan</strong> siswa. Disarankan guru menambahkan soal latihan khusus melalui tab <em>Kelola & Tambah Soal Manual</em> untuk memperkuat pemahaman konsep ini.
+                      </p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <i class="fa-solid fa-hands-holding-child text-lg"></i>
+                  </div>
+                  <div>
+                    <h2 class="font-display text-lg font-bold text-slate-900">Siswa Memerlukan Bimbingan Lanjut</h2>
+                    <p class="text-xs text-slate-500">Daftar siswa dengan skor di bawah 75 atau tertahan pada level awal.</p>
+                  </div>
+                </div>
+
+                ${studentsNeedGuidance.length === 0 ? `
+                  <div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+                    Seluruh siswa menunjukkan capaian yang sangat baik!
+                  </div>
+                ` : `
+                  <div class="space-y-3">
+                    ${studentsNeedGuidance.map(m => `
+                      <div class="p-4 rounded-2xl border border-rose-200 bg-rose-50/50 flex items-center justify-between gap-3">
+                        <div>
+                          <h3 class="font-bold text-slate-900 text-sm">${m.student.name}</h3>
+                          <p class="text-xs text-slate-600 mt-0.5">
+                            ${!m.dasarOk ? 'Perlu pendampingan konsep dasar penjumlahan berulang.' : !m.menengahOk ? 'Perlu latihan tambahan sifat distributif & perkalian 2 angka.' : 'Perlu bimbingan pemecahan soal cerita multi-langkah.'}
+                          </p>
+                        </div>
+                        <button onclick="navigateTo('teacher-dashboard', { teacherTab: 'wrong-details', wrongFilterStudent: '${m.student.id}' })" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold text-xs shrink-0 transition">
+                          Cek Salah (${(m.student.wrongAnswers || []).length})
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. RENDER UTAMA APLIKASI
+    // =========================================================================
+    function render() {
+      if (state.view !== 'teacher-dashboard') stopTeacherAutoSync();
+      renderNavbar();
+      const root = document.getElementById('app-root');
+
+      switch (state.view) {
+        case 'cover':
+          root.innerHTML = renderCover();
+          break;
+        case 'student-dashboard':
+          root.innerHTML = renderStudentDashboard();
+          break;
+        case 'material-menu':
+          root.innerHTML = renderMaterialMenu();
+          break;
+        case 'material-study':
+          root.innerHTML = renderMaterialStudy();
+          break;
+        case 'exercise':
+          root.innerHTML = renderExercise();
+          break;
+        case 'exercise-result':
+          root.innerHTML = renderExerciseResult();
+          break;
+        case 'final-exam':
+          root.innerHTML = renderFinalExam();
+          break;
+        case 'final-result':
+          root.innerHTML = renderFinalResult();
+          break;
+        case 'teacher-dashboard':
+          root.innerHTML = renderTeacherDashboard();
+          break;
+        default:
+          root.innerHTML = renderCover();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
